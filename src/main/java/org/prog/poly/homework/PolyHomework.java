@@ -1,20 +1,19 @@
 package org.prog.poly.homework;
 
-//TODO: Add interface IPhone
-//TODO: Add interface method for call
-//TODO: Add interface method for unlock
-//TODO: Add class for Androind and iOS phones that implement IPhone
-
 public class PolyHomework {
 
     public static void main(String[] args) {
-        //TODO: create Android and IOS phones, and call usePhone() for both
+        IPhone android = new AndroidPhone();
+        IPhone ios = (IPhone) new IOSPhone();
+
+        usePhone(android);
+        usePhone(ios);
     }
 
-    public static void usePhone(
-            //IPhone iPhone
-    ) {
-        //iPhone.unlock();
-        //iPhone.call();
+    public static void usePhone(IPhone iPhone) {
+        iPhone.unlock();
+        iPhone.call();
     }
 }
+
+
