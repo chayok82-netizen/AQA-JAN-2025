@@ -17,7 +17,7 @@ import java.time.Duration;
 //TODO: go to allo.ua
 //TODO: search for ANY PHONE
 //TODO: print phone name for 1st phone in search
-//TODO: For example: Apple iPhone 16 Pro Max 256GB Desert Titanium (MYWX3)package org.prog
+//TODO: For example: Apple iPhone 16 Pro Max 256GB Desert Titanium (MYWX3)
 
 
 
@@ -29,33 +29,18 @@ public class SeleniumHomeWork {
         driver.manage().window().maximize();
 
         driver.get("https://allo.ua/");
-        Thread.sleep(1000);
 
-        // Закрываем окно cookies
-        try {
-            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(5));
-            WebElement acceptBtn = wait.until(
-                    ExpectedConditions.elementToBeClickable(
-                            By.xpath("///html/body/div/div[1]/div/div[1]/div[2]/svg/path[1]")
-                    )
-            );
-            acceptBtn.click();
-            Thread.sleep(500);
-        } catch (Exception ignored) {}
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
 
         // Поле поиска
-        WebElement searchInput = driver.findElement(By.xpath("//input[@name='q']"));
-        Thread.sleep(500);
+        WebElement searchInput = wait.until(
+                ExpectedConditions.elementToBeClickable(By.id("search-form__input"))
+        );
 
-        for (char c : "xiaomi".toCharArray()) {
-            searchInput.sendKeys(String.valueOf(c));
-            Thread.sleep(200);
-        }
-
+        searchInput.sendKeys("xiaomi");
         searchInput.sendKeys(Keys.ENTER);
 
-        // Ждём появления результатов
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        // Ждём появления первого товара
         WebElement firstPhoneTitle = wait.until(
                 ExpectedConditions.visibilityOfElementLocated(
                         By.xpath("(//div[@class='product-card__title'])[1]")
