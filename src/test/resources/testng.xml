@@ -1,0 +1,32 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd" >
+<suite name="Allo Suite">
+    <test name="Allo Tests">
+        <classes>
+            <class name="org.prog.testng.AlloUaNGTest"/>
+        </classes>
+    </test>
+</suite>
+        @Test
+        public void ngTest1() {
+        System.out.println("Hello Allo UA Test! 5");
+        }
+
+        @Test
+        public void ngTest2() {
+        System.out.println("Hello Allo UA Test 1!");
+        }
+
+        @Test
+        public void ngTest3() {
+        System.out.println("Hello Allo UA Test 2!");
+        }
+
+        @Test
+        public void ngTest4() {
+        System.out.println("Hello Allo UA Test 3!");
+        }
+
+        @Test
+        public void ngTest5() {
+        System.out.println("Hello Allo UA Test! 4");
+        }

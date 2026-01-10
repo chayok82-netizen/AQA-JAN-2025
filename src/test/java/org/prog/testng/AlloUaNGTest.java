@@ -10,6 +10,7 @@ import java.time.Duration;
 
 
 
+
 //TODO: create separate test-ng.xml file with this class only
 //TODO: move your selenium test to this class
 //TODO: Add assertion that goods name is not null
