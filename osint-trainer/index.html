@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f5fd6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
+<title>OSINT Полигон</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Unbounded:wght@500;700&display=swap">
+<style>
+/* Layout: one-column mobile app, sticky top bar + fixed bottom tab bar; cards styled as evidence tags */
+:root{
+  --bg:#eef1f5; --surface:#ffffff; --sunk:#e3e8ef; --ink:#14202e; --muted:#5b6b7e; --line:#d3dbe6;
+  --accent:#1f5fd6; --accent-ink:#ffffff; --mark:#d9930a; --mark-soft:#fbefd4;
+  --ok:#1d7f46; --ok-soft:#dcf1e4; --bad:#b93636; --bad-soft:#f8e0e0;
+  --f-display:"Unbounded","IBM Plex Sans",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --r:12px; --nav-h:64px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1420; --surface:#152030; --sunk:#0f1826; --ink:#e5ecf4; --muted:#93a3b8; --line:#26364a;
+  --accent:#6b9fff; --accent-ink:#0b1422; --mark:#f0b73a; --mark-soft:#3a2f16;
+  --ok:#4cc27f; --ok-soft:#163626; --bad:#f07777; --bad-soft:#3d1c1f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1420; --surface:#152030; --sunk:#0f1826; --ink:#e5ecf4; --muted:#93a3b8; --line:#26364a;
+  --accent:#6b9fff; --accent-ink:#0b1422; --mark:#f0b73a; --mark-soft:#3a2f16;
+  --ok:#4cc27f; --ok-soft:#163626; --bad:#f07777; --bad-soft:#3d1c1f; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line);
+  padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;align-items:center;gap:12px}
+.brand{font-family:var(--f-display);font-weight:700;font-size:17px;letter-spacing:.01em;flex:1;min-width:0}
+.brand small{display:block;font-family:var(--f-mono);font-weight:400;font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.xp{font-family:var(--f-mono);font-size:13px;background:var(--mark-soft);color:var(--ink);border:1px solid var(--mark);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.xp b{color:var(--mark)}
+
+main{max-width:680px;margin:0 auto;padding-block:16px calc(var(--nav-h) + 28px + env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom,0px);padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px));
+  display:grid;grid-template-columns:repeat(5,1fr)}
+.nav button{background:none;border:0;height:var(--nav-h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--muted);cursor:pointer}
+.nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav button[aria-current="page"]{color:var(--accent);font-weight:600}
+
+h1{font-family:var(--f-display);font-weight:700;font-size:22px;line-height:1.25;margin:4px 0 0;text-wrap:balance}
+h2{font-family:var(--f-display);font-weight:500;font-size:17px;line-height:1.3;margin:0;text-wrap:balance}
+h3{font-size:16px;font-weight:600;margin:14px 0 4px}
+p{margin:0}
+.lede{color:var(--muted)}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.list{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:12px;align-items:center}
+.row>.grow{flex:1;min-width:0}
+.tap{cursor:pointer;text-align:left;width:100%}
+.tap:active{transform:scale(.99)}
+.tag{font-family:var(--f-mono);font-size:11px;padding:2px 8px;border-radius:6px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.tag.done{background:var(--ok-soft);color:var(--ok)}
+.tag.mark{background:var(--mark-soft);color:var(--ink)}
+.num{font-family:var(--f-mono);font-size:12px;color:var(--mark);font-weight:600;min-width:28px}
+
+.btn{border:0;border-radius:10px;padding:12px 16px;font-weight:600;cursor:pointer;background:var(--accent);color:var(--accent-ink);min-height:46px}
+.btn.ghost{background:var(--sunk);color:var(--ink)}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.small{min-height:36px;padding:8px 12px;font-size:14px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btns .btn{flex:1 1 140px}
+
+.lesson-body p,.lesson-body li{max-width:65ch}
+.lesson-body ul{padding-left:20px;margin:6px 0}
+.lesson-body li{margin:3px 0}
+.lesson-body code,.mono{font-family:var(--f-mono);font-size:14px;background:var(--sunk);padding:1px 5px;border-radius:4px;word-break:break-word}
+.key{border-left:3px solid var(--mark);background:var(--mark-soft);padding:10px 12px;border-radius:0 8px 8px 0}
+
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;text-align:left;cursor:pointer;min-height:48px}
+.opt:hover{border-color:var(--accent)}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.opt[disabled]{cursor:default}
+.explain{font-size:15px;color:var(--ink);background:var(--sunk);border-radius:10px;padding:12px}
+.explain b.ok{color:var(--ok)} .explain b.bad{color:var(--bad)}
+
+.bar{height:8px;background:var(--sunk);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+
+.evidence{font-family:var(--f-mono);font-size:13px;line-height:1.55;background:var(--sunk);border:1px dashed var(--line);border-radius:10px;padding:12px;overflow-x:auto;white-space:pre}
+.evidence.wrap{white-space:pre-wrap}
+.snip{border-left:3px solid var(--line);padding:4px 0 4px 10px;font-size:14px}
+.snip .u{font-family:var(--f-mono);font-size:12px;color:var(--ok)}
+
+input[type=text]{width:100%;font-family:var(--f-mono);font-size:15px;padding:12px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
+input[type=text]:focus{border-color:var(--accent);outline:none}
+.checks{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.checks .ok{color:var(--ok)} .checks .no{color:var(--bad)}
+
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.stat b{display:block;font-family:var(--f-display);font-size:24px;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.badge{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;background:var(--surface);opacity:.5}
+.badge.on{opacity:1;border-color:var(--mark);background:var(--mark-soft)}
+.badge b{display:block;font-size:14px}
+.seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.seg button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tool{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tool:last-child{border-bottom:0}
+.tool a{font-weight:600;text-decoration:none}
+.tool span{font-size:14px;color:var(--muted)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:calc(100% - 32px)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header class="top">
+  <div class="brand">OSINT Полигон<small>тренажёр разведки по открытым источникам</small></div>
+  <div class="xp" id="xp"><b>0</b> XP</div>
+</header>
+
+<main id="app"></main>
+
+<nav class="nav" id="nav" aria-label="Разделы">
+  <button data-v="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Главная</button>
+  <button data-v="lessons"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>Уроки</button>
+  <button data-v="drill"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Тренировка</button>
+  <button data-v="cases"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>Кейсы</button>
+  <button data-v="stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Прогресс</button>
+</nav>
+
+<script>
+/* ================= ДАННЫЕ ================= */
+const LESSONS = [
+{id:"intro",t:"Что такое OSINT",m:5,s:"Разведка по открытым источникам и цикл разведки.",b:`
+<p><b>OSINT</b> (Open Source Intelligence) — сбор и анализ информации из открытых, законно доступных источников: поисковиков, соцсетей, реестров, карт, архивов, СМИ, метаданных файлов.</p>
+<h3>Цикл разведки</h3>
+<ul>
+<li><b>Постановка задачи</b> — что именно нужно узнать и зачем. Без вопроса поиск превращается в бесконечный скроллинг.</li>
+<li><b>Сбор</b> — поиск данных в источниках.</li>
+<li><b>Обработка</b> — очистка, перевод, извлечение метаданных, сохранение копий.</li>
+<li><b>Анализ</b> — связывание фактов, проверка гипотез, оценка достоверности.</li>
+<li><b>Отчёт</b> — выводы с указанием источников и степени уверенности.</li>
+</ul>
+<h3>Где применяется</h3>
+<p>Журналистские расследования и фактчекинг, кибербезопасность (разведка угроз, оценка поверхности атаки своей компании), due diligence, поиск пропавших людей (например, CTF Trace Labs), исследование мошеннических схем.</p>
+<p class="key">Главная мысль: OSINT — это не набор сайтов, а метод. Инструменты меняются каждый год, а умение ставить вопрос, искать опору (pivot) и проверять факты остаётся.</p>`},
+{id:"ethics",t:"Этика, закон и OPSEC",m:6,s:"Пассивная разведка, границы дозволенного, защита себя.",b:`
+<h3>Пассивно и активно</h3>
+<p><b>Пассивная</b> разведка — вы только читаете то, что уже опубликовано, и объект об этом не знает. <b>Активная</b> — вы взаимодействуете с объектом: пишете, добавляетесь в друзья, сканируете его серверы. Активные действия часто требуют разрешения и могут быть незаконны.</p>
+<h3>Чего не делать</h3>
+<ul>
+<li>Не взламывать аккаунты, не подбирать пароли, не обходить авторизацию — даже если «просто посмотреть».</li>
+<li>Не публиковать собранные персональные данные (доксинг). В России действует 152-ФЗ «О персональных данных», в ЕС — GDPR.</li>
+<li>Не сканировать чужие серверы и не «пробовать» логиниться в найденные админки.</li>
+<li>Не использовать утечки баз данных с паролями и паспортами: это краденые данные.</li>
+</ul>
+<h3>OPSEC исследователя</h3>
+<ul>
+<li>Отдельный браузер или виртуальная машина для расследований.</li>
+<li>Исследовательские аккаунты (sock puppets) без связи с вашей личностью — только для просмотра.</li>
+<li>Не ставить лайки, не подписываться, не смотреть stories с личного аккаунта: многие сервисы показывают, кто заходил.</li>
+<li>Осторожно с файлами объекта: открывайте их в песочнице.</li>
+</ul>
+<p class="key">Правило: если действие видно объекту или меняет что-то в его системе — это уже не пассивная разведка. Остановитесь и подумайте о законности.</p>`},
+{id:"dorks",t:"Поисковые операторы",m:7,s:"Google dorks: site, filetype, intitle и другие.",b:`
+<p>Операторы сужают выдачу. Комбинация из 2–3 операторов часто находит то, что обычный запрос не покажет.</p>
+<h3>Основные операторы Google</h3>
+<ul>
+<li><code>"точная фраза"</code> — слова в этом порядке.</li>
+<li><code>site:example.com</code> — только этот сайт. <code>site:*.example.com</code> — поддомены.</li>
+<li><code>-слово</code>, <code>-site:example.com</code> — исключить.</li>
+<li><code>filetype:pdf</code> или <code>ext:pdf</code> — тип файла (pdf, docx, xlsx, pptx, txt).</li>
+<li><code>intitle:отчёт</code> — слово в заголовке страницы.</li>
+<li><code>inurl:admin</code> — слово в адресе.</li>
+<li><code>A OR B</code> — любое из двух (OR — заглавными), то же самое <code>A | B</code>.</li>
+<li><code>before:2024-01-01</code>, <code>after:2023-01-01</code> — ограничение по дате.</li>
+<li><code>*</code> — любое слово внутри фразы: <code>"директор * компании"</code>.</li>
+</ul>
+<h3>Яндекс</h3>
+<p>Тоже понимает <code>site:</code> и кавычки; тип файла — <code>mime:pdf</code>. Яндекс часто лучше Google находит русскоязычные страницы и лица на фото.</p>
+<p class="key">Оператор <code>cache:</code> Google отключил в 2024 году. Для старых версий страниц используйте Wayback Machine или archive.today.</p>
+<p>Отработайте операторы в разделе «Тренировка → Конструктор запросов».</p>`},
+{id:"users",t:"Никнеймы и аккаунты",m:6,s:"Как связывать аккаунты и не ошибиться.",b:`
+<p>Люди часто используют один ник на разных сайтах. Найденный ник — отличная <b>опорная точка (pivot)</b>: от него переходят к другим аккаунтам, а от них — к новым фактам.</p>
+<h3>Инструменты</h3>
+<ul>
+<li><b>WhatsMyName</b> (веб) и <b>Sherlock</b>, <b>Maigret</b> (консоль) проверяют ник на сотнях сайтов.</li>
+<li>Поиск по аватару через обратный поиск изображений.</li>
+<li>Поиск ника в кавычках с вариантами: <code>"pixel_fox92" OR "pixelfox92"</code>.</li>
+</ul>
+<h3>Как не ошибиться</h3>
+<p>Совпадение ника само по себе — слабый сигнал: популярные ники заняты тысячами людей. Связь считается надёжной, когда совпадают <b>несколько независимых признаков</b>: ник + уникальный аватар + город + стиль текста + время активности + ссылки между профилями.</p>
+<p class="key">Ложное отождествление — главная ошибка новичка. Записывайте, на каком основании вы считаете два аккаунта одним человеком, и оценивайте уверенность: высокая, средняя, низкая.</p>`},
+{id:"images",t:"Изображения и метаданные",m:7,s:"Обратный поиск, EXIF и признаки подделки.",b:`
+<h3>Обратный поиск изображений</h3>
+<p>Загрузите фото или его фрагмент и найдите, где оно публиковалось раньше. Разные поисковики дают разные результаты, поэтому проверяйте в нескольких:</p>
+<ul>
+<li><b>Google Lens</b> — объекты, товары, достопримечательности.</li>
+<li><b>Яндекс Картинки</b> — сильны в поиске лиц и мест в СНГ.</li>
+<li><b>Bing Visual Search</b>, <b>TinEye</b> — TinEye умеет сортировать по дате первого появления.</li>
+</ul>
+<p>Совет: обрежьте фото до главного объекта, отразите его зеркально — так находится больше совпадений.</p>
+<h3>EXIF</h3>
+<p>В файлах с камер и телефонов хранятся метаданные: модель камеры, дата и время, иногда GPS-координаты и программа обработки. Читать: <b>ExifTool</b> или онлайн-просмотрщики.</p>
+<ul>
+<li>Большинство соцсетей и мессенджеров <b>удаляют EXIF</b> при загрузке. Метаданные чаще живут в файлах, отправленных «как документ», на форумах, в облаках.</li>
+<li>EXIF легко подделать. Поле <code>Software</code> (например, Photoshop) говорит о том, что файл редактировали.</li>
+<li>Время в EXIF — локальное время камеры. Смотрите <code>OffsetTime</code>, чтобы перевести в UTC.</li>
+</ul>
+<p class="key">Метаданные — подсказка, а не доказательство. Подтверждайте их тем, что видно на самом изображении.</p>`},
+{id:"geo",t:"Геолокация",m:8,s:"Определяем место по деталям на фото.",b:`
+<p>Геолокация — определение места съёмки по визуальным признакам. Работаем от общего к частному: континент → страна → город → улица → точка.</p>
+<h3>Что смотреть</h3>
+<ul>
+<li><b>Сторона движения</b>: левостороннее — Великобритания, Ирландия, Япония, Австралия, Индия, ЮАР и др.</li>
+<li><b>Номерные знаки</b>: цвет, форма, флаг. В Великобритании передний номер белый, задний — жёлтый.</li>
+<li><b>Язык и алфавит</b> вывесок, домены сайтов на рекламе, телефонные коды.</li>
+<li><b>Дорожная разметка и знаки</b>, столбы, бордюры, светофоры.</li>
+<li><b>Растительность, рельеф, архитектура</b>.</li>
+<li><b>Тени</b>: в полдень в северном полушарии тени направлены примерно на север, в южном — на юг. По длине и направлению тени можно оценить время.</li>
+</ul>
+<h3>Инструменты</h3>
+<ul>
+<li><b>Google Earth / Maps / Street View, Яндекс Панорамы, Mapillary</b> — сверка вида.</li>
+<li><b>SunCalc</b> — положение солнца в нужное время в нужной точке.</li>
+<li><b>Overpass Turbo</b> — поиск объектов OpenStreetMap по сочетанию признаков, например «мост рядом с церковью и АЗС».</li>
+</ul>
+<p class="key">Найденное место нужно подтвердить минимум 2–3 совпадающими деталями: форма здания, вывеска, рисунок плитки, линия гор.</p>`},
+{id:"domains",t:"Домены и инфраструктура",m:7,s:"WHOIS, DNS, сертификаты, архивы.",b:`
+<h3>Что можно узнать о сайте</h3>
+<ul>
+<li><b>WHOIS / RDAP</b> — дата регистрации, регистратор, иногда владелец (часто скрыт).</li>
+<li><b>DNS</b> — IP-адреса, почтовые серверы (MX), TXT-записи с подтверждениями сервисов.</li>
+<li><b>crt.sh</b> — журналы Certificate Transparency: все выпущенные SSL-сертификаты, а значит и многие поддомены.</li>
+<li><b>Wayback Machine</b>, <b>archive.today</b> — как сайт выглядел раньше.</li>
+<li><b>Обратный поиск по IP</b> и по коду аналитики (например, один ID счётчика на разных сайтах) — связывает сайты одного владельца.</li>
+<li><b>Shodan</b>, <b>Censys</b> — что открыто в интернете на этих адресах (уже собранные ими данные, вы сами ничего не сканируете).</li>
+</ul>
+<h3>Признаки фишингового сайта</h3>
+<ul>
+<li>Домен зарегистрирован недавно, а сайт пишет «работаем с 2009 года».</li>
+<li>Название похоже на известный бренд, но с добавками: <code>-shop</code>, <code>-pay</code>, лишняя буква.</li>
+<li>Дешёвый хостинг, скрытый владелец, нет истории в архивах.</li>
+</ul>
+<p class="key">Изучайте найденные поддомены только пассивно: через архивы, поисковики, сертификаты. Заходить в чужие админки и тестовые среды нельзя.</p>`},
+{id:"verify",t:"Проверка и отчёт",m:6,s:"Фактчекинг, фиксация доказательств.",b:`
+<h3>Как проверять</h3>
+<ul>
+<li><b>Источник</b>: кто опубликовал первым? Используйте сортировку по дате, TinEye, поиск в архивах.</li>
+<li><b>Время</b>: совпадает ли погода, сезон, тени с заявленной датой?</li>
+<li><b>Место</b>: геолоцируйте, не верьте подписи.</li>
+<li><b>Альтернативные гипотезы</b>: какие ещё объяснения возможны? Метод ACH (анализ конкурирующих гипотез) учит искать доказательства, которые опровергают, а не подтверждают.</li>
+</ul>
+<h3>Фиксация</h3>
+<ul>
+<li>Сохраняйте страницу в архив (Wayback Machine, archive.today) — посты удаляют.</li>
+<li>Скриншот с видимым адресом и датой.</li>
+<li>Записывайте ссылку, дату и время доступа, что именно вы нашли.</li>
+<li>Для файлов фиксируйте хэш (SHA-256), чтобы доказать, что файл не менялся.</li>
+</ul>
+<h3>Отчёт</h3>
+<p>Отделяйте <b>факты</b> (что видно в источнике) от <b>выводов</b> (что вы из этого заключили). Для каждого вывода указывайте уверенность и ссылки.</p>
+<p class="key">Хороший отчёт может проверить другой человек, пройдя по вашим ссылкам и получив тот же результат.</p>`},
+{id:"contacts",t:"Email и телефоны",m:5,s:"Что можно законно узнать по контактам.",b:`
+<h3>Email</h3>
+<ul>
+<li>Поиск адреса в кавычках в поисковиках: форумы, резюме, документы.</li>
+<li><b>Have I Been Pwned</b> — в каких известных утечках встречался адрес (без самих паролей). Полезно и для проверки собственной безопасности.</li>
+<li>Формат корпоративной почты (<code>имя.фамилия@компания</code>) часто виден в открытых документах и на сайте.</li>
+<li>Gravatar и подобные сервисы иногда показывают аватар, привязанный к адресу.</li>
+</ul>
+<h3>Телефон</h3>
+<ul>
+<li>Код страны и оператора подсказывает регион.</li>
+<li>Номер, опубликованный в объявлениях или на сайте компании, находится обычным поиском. Пробуйте разные форматы записи: <code>+7 900 123-45-67</code>, <code>89001234567</code>.</li>
+</ul>
+<p class="key">«Пробив» по слитым базам и ботам с утечками — это использование украденных персональных данных. В легальном OSINT так не работают.</p>`}
+];
+
+const Q = [
+{l:"intro",q:"Что означает OSINT?",o:["Разведка по открытым источникам","Взлом закрытых систем","Анализ сетевого трафика","Разведка с помощью агентов"],a:0,e:"Open Source Intelligence — сбор и анализ информации из открытых, законно доступных источников."},
+{l:"intro",q:"С чего начинается цикл разведки?",o:["С постановки задачи","Со сбора данных","С написания отчёта","С выбора инструментов"],a:0,e:"Сначала формулируют вопрос. Без него неясно, что искать и когда остановиться."},
+{l:"intro",q:"Какой этап идёт после сбора данных?",o:["Обработка","Отчёт","Постановка задачи","Публикация"],a:0,e:"Цикл: задача → сбор → обработка → анализ → отчёт."},
+{l:"intro",q:"Что такое pivot (опорная точка) в OSINT?",o:["Найденный факт, от которого переходят к новому поиску","Программа для поиска ников","Тип поискового оператора","Фейковый аккаунт"],a:0,e:"Например: ник → аккаунт на форуме → город и фото → новый поиск по фото."},
+{l:"ethics",q:"Что из этого — пассивная разведка?",o:["Чтение публичных постов объекта","Добавление объекта в друзья с фейка","Сканирование портов его сервера","Отправка фишингового письма"],a:0,e:"Пассивная разведка не взаимодействует с объектом и не видна ему."},
+{l:"ethics",q:"Вы нашли открытую админ-панель сайта. Что делать?",o:["Зафиксировать факт и не пытаться войти","Попробовать пароль admin/admin","Сообщить об этом в соцсетях","Просканировать сервер"],a:0,e:"Попытка входа — это уже несанкционированный доступ. Если вы исследуете свою компанию, передайте находку ответственным."},
+{l:"ethics",q:"Зачем исследователю отдельные аккаунты (sock puppets)?",o:["Чтобы просматривать контент, не раскрывая свою личность","Чтобы писать объекту от чужого имени","Чтобы накручивать лайки","Чтобы обойти блокировку"],a:0,e:"Это мера OPSEC: защищает исследователя. Использовать их для обмана людей неэтично."},
+{l:"ethics",q:"Почему не стоит смотреть stories объекта со своего аккаунта?",o:["Многие сервисы показывают автору, кто смотрел","Это запрещено правилами всех соцсетей","Stories нельзя сохранить","Это медленно"],a:0,e:"Вы себя раскрываете — это нарушение OPSEC."},
+{l:"ethics",q:"Какой закон в России регулирует обработку персональных данных?",o:["152-ФЗ","GDPR","44-ФЗ","DMCA"],a:0,e:"152-ФЗ «О персональных данных». GDPR — его европейский аналог."},
+{l:"dorks",q:"Какой запрос найдёт только PDF-файлы?",o:["filetype:pdf","type=pdf","pdf:only","format:pdf"],a:0,e:"filetype:pdf или ext:pdf. В Яндексе — mime:pdf."},
+{l:"dorks",q:"Как исключить сайт example.com из выдачи?",o:["-site:example.com","!site:example.com","not example.com","site:-example.com"],a:0,e:"Минус перед оператором или словом исключает его."},
+{l:"dorks",q:"Что делает оператор intitle:?",o:["Ищет слово в заголовке страницы","Ищет слово в адресе","Ищет по названию файла","Ищет точную фразу"],a:0,e:"intitle: — заголовок (title), inurl: — адрес."},
+{l:"dorks",q:"Как правильно написать «любое из двух слов»?",o:["кот OR пёс","кот or пёс","кот AND пёс","кот + пёс"],a:0,e:"OR пишется заглавными, либо используйте |."},
+{l:"dorks",q:"Какой оператор Google отключил в 2024 году?",o:["cache:","site:","filetype:","intitle:"],a:0,e:"Вместо cache: используйте Wayback Machine или archive.today."},
+{l:"dorks",q:"Что найдёт site:*.example.com?",o:["Страницы поддоменов example.com","Только главную страницу","Все сайты со словом example","Ничего, это ошибка"],a:0,e:"Звёздочка в site: охватывает поддомены: dev., mail., shop. и т. д."},
+{l:"users",q:"Совпадение ника на двух сайтах означает…",o:["Слабый сигнал, нужны другие совпадения","Точно один и тот же человек","Точно разные люди","Аккаунт взломан"],a:0,e:"Нужны несколько независимых признаков: аватар, город, стиль, ссылки между профилями."},
+{l:"users",q:"Какие инструменты проверяют ник на сотнях сайтов?",o:["Sherlock, Maigret, WhatsMyName","ExifTool, TinEye","crt.sh, Shodan","SunCalc, Overpass"],a:0,e:"Они перебирают известные сайты и ищут профиль с таким именем."},
+{l:"users",q:"Какой признак сильнее всего связывает два аккаунта?",o:["Взаимные ссылки между профилями","Одинаковая первая буква ника","Оба зарегистрированы в 2020 году","Оба пишут по-русски"],a:0,e:"Если профиль A ссылается на B (и наоборот), это почти прямое подтверждение."},
+{l:"images",q:"Почему в фото из большинства соцсетей нет GPS-координат?",o:["Платформы удаляют EXIF при загрузке","Телефоны не пишут GPS","Координаты зашифрованы","EXIF есть только у RAW"],a:0,e:"Соцсети и многие мессенджеры удаляют метаданные. Файлы «как документ», с форумов и облаков чаще сохраняют их."},
+{l:"images",q:"Поле Software = Adobe Photoshop в EXIF говорит о том, что…",o:["Файл открывали и сохраняли в редакторе","Фото сделано на iPhone","Фото подлинное","Фото с камеры наблюдения"],a:0,e:"Это не доказательство подделки, но сигнал, что файл обрабатывали и метаданные могли измениться."},
+{l:"images",q:"Какой сервис умеет сортировать совпадения по дате первого появления?",o:["TinEye","ExifTool","Shodan","Have I Been Pwned"],a:0,e:"Это помогает найти первоисточник картинки."},
+{l:"images",q:"Как повысить шанс найти совпадение при обратном поиске?",o:["Обрезать до главного объекта и попробовать несколько поисковиков","Увеличить яркость","Конвертировать в PNG","Добавить подпись"],a:0,e:"Обрезка убирает шум, разные поисковики индексируют разные сайты."},
+{l:"images",q:"DateTimeOriginal 14:00, OffsetTimeOriginal +03:00. Сколько это по UTC?",o:["11:00","17:00","14:00","03:00"],a:0,e:"UTC = локальное время минус смещение: 14:00 − 3 ч = 11:00."},
+{l:"geo",q:"В какой стране передний номер белый, а задний жёлтый?",o:["Великобритания","Германия","Россия","Франция"],a:0,e:"Это характерная черта британских номеров."},
+{l:"geo",q:"В полдень тени указывают на север. Где снято фото?",o:["В северном полушарии (вне тропиков)","В южном полушарии","На экваторе","Нельзя сказать ничего"],a:0,e:"Солнце в полдень на юге → тени на север. В южном полушарии — наоборот."},
+{l:"geo",q:"Какой инструмент покажет положение солнца в точке и в момент времени?",o:["SunCalc","crt.sh","Maigret","TinEye"],a:0,e:"SunCalc рисует азимут солнца и длину тени по дате и месту."},
+{l:"geo",q:"Overpass Turbo нужен, чтобы…",o:["Искать места по сочетанию объектов в OpenStreetMap","Ускорить интернет","Читать EXIF","Проверять ники"],a:0,e:"Например: найти все места, где рядом мост, железная дорога и церковь."},
+{l:"geo",q:"В какой стране левостороннее движение?",o:["Япония","Италия","Канада","Бразилия"],a:0,e:"Левостороннее: Великобритания, Ирландия, Япония, Индия, Австралия, ЮАР, Таиланд и др."},
+{l:"geo",q:"Сколько совпадающих деталей нужно для уверенной геолокации?",o:["Несколько (2–3 и больше) независимых","Одна яркая деталь","Достаточно подписи к фото","Достаточно EXIF"],a:0,e:"Одна деталь может совпасть случайно. Несколько независимых — уже подтверждение."},
+{l:"domains",q:"Что покажет crt.sh?",o:["Выпущенные SSL-сертификаты и поддомены","Пароли сайта","Владельца по паспорту","Трафик сайта"],a:0,e:"Журналы Certificate Transparency публичны, поэтому раскрывают имена поддоменов."},
+{l:"domains",q:"Где посмотреть, как сайт выглядел 5 лет назад?",o:["Wayback Machine","WHOIS","Shodan","DNS"],a:0,e:"web.archive.org хранит снимки страниц за много лет."},
+{l:"domains",q:"Сайт пишет «работаем с 2010», а WHOIS: Created 2025. Это…",o:["Признак возможного мошенничества","Нормально, WHOIS ошибается","Значит сайт государственный","Признак хорошего SEO"],a:0,e:"Свежий домен у «старой» компании — классический признак фишинга."},
+{l:"domains",q:"Как связать несколько сайтов одного владельца?",o:["По общему ID счётчика аналитики или IP","По цвету дизайна","По количеству страниц","По скорости загрузки"],a:0,e:"Общие идентификаторы аналитики, рекламы, сертификаты и IP — классические пивоты."},
+{l:"verify",q:"Зачем сохранять страницу в архив?",o:["Пост могут удалить, а доказательство нужно сохранить","Чтобы ускорить сайт","Чтобы скрыть свой IP","Чтобы получить EXIF"],a:0,e:"Архивная копия с датой — проверяемое доказательство."},
+{l:"verify",q:"Зачем считать SHA-256 хэш файла-доказательства?",o:["Чтобы доказать, что файл не изменялся","Чтобы зашифровать файл","Чтобы найти автора","Чтобы уменьшить размер"],a:0,e:"Любое изменение файла меняет хэш."},
+{l:"verify",q:"Метод ACH предлагает…",o:["Искать доказательства, опровергающие гипотезы","Выбирать первую гипотезу","Опираться на интуицию","Голосовать в команде"],a:0,e:"Анализ конкурирующих гипотез снижает предвзятость подтверждения."},
+{l:"verify",q:"Что важно разделять в отчёте?",o:["Факты и выводы","Шрифты и цвета","Утро и вечер","Русские и английские источники"],a:0,e:"Факт — что видно в источнике. Вывод — ваша интерпретация с уровнем уверенности."},
+{l:"contacts",q:"Что показывает Have I Been Pwned?",o:["В каких известных утечках встречался email","Пароль от почты","Местоположение владельца","Переписку"],a:0,e:"Сервис не показывает пароли — только факт попадания в утечку."},
+{l:"contacts",q:"Использовать слитые базы для «пробива» человека —",o:["Использование краденых персональных данных","Нормальная практика OSINT","Пассивная разведка","Метод верификации"],a:0,e:"Это незаконно и неэтично. Легальный OSINT работает с открытыми источниками."},
+{l:"contacts",q:"Как лучше искать телефон в поисковике?",o:["В нескольких форматах записи","Только с +7","Только без пробелов","Телефоны не ищутся"],a:0,e:"На сайтах номера записывают по-разному: +7 900 123-45-67, 8(900)1234567 и т. д."}
+];
+
+const DORKS = [
+{t:"Найди PDF-файлы на сайте example.org",c:[[/site:\s*example\.org\b/i,"site:example.org"],[/(filetype|ext):\s*pdf\b/i,"filetype:pdf"]],s:"site:example.org filetype:pdf"},
+{t:"Найди страницы с точной фразой «годовой отчёт», но не на сайте example.com",c:[[/"годовой отч[её]т"/i,"фраза в кавычках"],[/-site:\s*example\.com\b/i,"-site:example.com"]],s:'"годовой отчёт" -site:example.com'},
+{t:"Найди Excel-таблицы на любых поддоменах example.edu",c:[[/site:\s*(\*\.)?example\.edu\b/i,"site:*.example.edu"],[/(filetype|ext):\s*xlsx?\b/i,"filetype:xlsx или xls"]],s:"site:*.example.edu filetype:xlsx"},
+{t:"Найди страницы сайта example.net, в адресе которых есть admin",c:[[/site:\s*example\.net\b/i,"site:example.net"],[/inurl:\s*"?admin/i,"inurl:admin"]],s:"site:example.net inurl:admin"},
+{t:"Найди упоминания ника pixel_fox92 или pixelfox92",c:[[/"?pixel_fox92"?/i,"pixel_fox92"],[/\b(OR|\|)\b|\|/,"оператор OR (заглавными) или |"],[/"?pixelfox92"?/i,"pixelfox92"]],s:'"pixel_fox92" OR "pixelfox92"'},
+{t:"Найди страницы, в заголовке которых есть «вакансии», на сайте example.ru",c:[[/site:\s*example\.ru\b/i,"site:example.ru"],[/intitle:\s*"?вакансии/i,"intitle:вакансии"]],s:"site:example.ru intitle:вакансии"},
+{t:"Найди упоминания example.com за 2023 год, исключая сам сайт",c:[[/"?example\.com"?/i,"example.com"],[/-site:\s*example\.com/i,"-site:example.com"],[/after:\s*2022-12-3[01]|after:\s*2023-01-01/i,"after:2022-12-31"],[/before:\s*2024-01-01|before:\s*2023-12-31/i,"before:2024-01-01"]],s:'"example.com" -site:example.com after:2022-12-31 before:2024-01-01'},
+{t:"Найди презентации (pptx) с фразой «стратегия развития»",c:[[/"стратегия развития"/i,"фраза в кавычках"],[/(filetype|ext):\s*pptx?\b/i,"filetype:pptx"]],s:'"стратегия развития" filetype:pptx'}
+];
+
+const CASES = [
+{id:"exif",n:"01",t:"Фото из чата",brief:"Знакомый прислал фото «как документ» и спрашивает, где и когда оно сделано. Вы извлекли метаданные ExifTool.",ev:`<div class="evidence">Make               : Canon
+Camera Model Name  : Canon EOS R6
+Date/Time Original : 2024:07:14 19:42:10
+Offset Time Orig.  : +03:00
+GPS Latitude       : 59 deg 56' 23.4" N
+GPS Longitude      : 30 deg 18' 31.2" E
+Software           : Adobe Lightroom 7.2
+Image Size         : 6000x4000</div>`,steps:[
+{q:"Координаты 59.94° N, 30.31° E — какой это город?",o:["Санкт-Петербург","Москва","Хельсинки","Таллин"],a:0,e:"Широта ~60° и долгота ~30° — центр Петербурга. Москва ~55.75° N, 37.6° E; Хельсинки ~60.17° N, 24.94° E."},
+{q:"Сколько было времени по UTC в момент съёмки?",o:["16:42","22:42","19:42","13:42"],a:0,e:"19:42 − 3 ч смещения = 16:42 UTC."},
+{q:"Что значит поле Software: Adobe Lightroom?",o:["Фото обрабатывали — метаданные могли измениться","Фото точно подделка","Фото сделано на телефоне","Ничего не значит"],a:0,e:"Редакторы могут менять и удалять поля. Сверяйте EXIF с содержимым кадра."},
+{q:"Как подтвердить, что фото снято именно там?",o:["Геолоцировать по деталям кадра и сверить с панорамами","Поверить EXIF","Спросить автора, где он был","Посмотреть размер файла"],a:0,e:"EXIF — подсказка. Подтверждение — визуальные совпадения: здания, вывески, рельеф."}]},
+{id:"nick",n:"02",t:"Ник pixel_fox92",brief:"Нужно понять, какие аккаунты принадлежат продавцу, который исчез после предоплаты. Поиск по нику дал такие результаты (данные вымышлены).",ev:`<div class="list">
+<div class="snip"><div class="u">forum.example-photo.net/u/pixel_fox92</div>[1] «Продаю объектив 50mm, Казань, пишите в Telegram». Аватар: нарисованная рыжая лиса в очках. На форуме с 2019.</div>
+<div class="snip"><div class="u">code.example/pixel_fox92</div>[2] Bio: «Backend dev, KZN». Репозиторий weather-bot. Аватар: та же лиса в очках. В профиле ссылка на форум из [1].</div>
+<div class="snip"><div class="u">games.example.br/pixelfox_92</div>[3] Ник похож. Страна: Бразилия. Аватар: футбольный мяч. Последняя активность — 2012.</div>
+</div>`,steps:[
+{q:"Какие аккаунты, скорее всего, принадлежат одному человеку?",o:["[1] и [2]","[1], [2] и [3]","[2] и [3]","Только [1]"],a:0,e:"У [1] и [2] совпадают ник, уникальный аватар, город (KZN = Казань), и [2] прямо ссылается на [1]. У [3] другой ник, страна и аватар."},
+{q:"Какой признак здесь самый сильный?",o:["Ссылка из профиля [2] на профиль [1]","Похожий ник","Оба сайта на английском","Год регистрации"],a:0,e:"Перекрёстная ссылка — почти прямое подтверждение владельцем."},
+{q:"Как называется переход от ника к новым аккаунтам и фактам?",o:["Pivoting","Doxxing","Phishing","Scraping"],a:0,e:"Каждая находка становится опорой для следующего поиска."},
+{q:"Что делать дальше?",o:["Задокументировать находки и передать в полицию вместе с заявлением","Опубликовать данные продавца в соцсетях","Написать ему от фейка и выманить адрес","Найти его в слитых базах"],a:0,e:"Публикация — доксинг, выманивание — социальная инженерия, базы — краденые данные. Собранные открытые факты помогают заявлению."}]},
+{id:"domain",n:"03",t:"Подозрительный магазин",brief:"Бренд Nordlake продаёт куртки на nordlake.example с 2009 года. В рекламе появился nordlake-shop.example со скидками 80%. Проверьте его.",ev:`<div class="evidence">$ whois nordlake-shop.example
+Creation Date : 2025-10-02
+Registrar     : Example Registrar LLC
+Registrant    : REDACTED FOR PRIVACY
+Name Server   : ns1.cheaphost.example
+
+crt.sh — сертификаты *.nordlake-shop.example
+2025-10-03  nordlake-shop.example
+2025-10-03  www.nordlake-shop.example
+2025-10-05  pay.nordlake-shop.example
+2025-10-05  dev.nordlake-shop.example
+
+web.archive.org — nordlake-shop.example
+Снимков не найдено
+
+На сайте: «Официальный магазин Nordlake с 2009 года»</div>`,steps:[
+{q:"Что здесь главный тревожный признак?",o:["Домен создан в октябре 2025, а сайт заявляет «с 2009»","Используется SSL-сертификат","Есть поддомен www","Регистратор — LLC"],a:0,e:"Противоречие между датой регистрации и заявленной историей — классика фишинга."},
+{q:"Что означает пустая история в Wayback Machine?",o:["Сайт новый — совпадает с WHOIS","Сайт защищён от архивов","Сайт государственный","Архив сломан"],a:0,e:"Ещё одно независимое подтверждение, что сайту несколько недель."},
+{q:"Откуда видны поддомены pay. и dev.?",o:["Из журналов Certificate Transparency (crt.sh)","Из WHOIS","Мы их угадали","Из EXIF"],a:0,e:"Сертификаты публикуются публично, поэтому имена поддоменов раскрываются."},
+{q:"Как правильно поступить с поддоменом dev.?",o:["Не заходить и не сканировать; поискать его в архивах и поисковике","Попробовать войти с паролем admin","Просканировать порты","Загрузить туда файл"],a:0,e:"Только пассивные методы. Итог — пожаловаться регистратору и хостеру и предупредить бренд."}]},
+{id:"geo",n:"04",t:"Где эта улица",brief:"Есть фото улицы без подписи. Вы выписали приметы. Определите страну.",ev:`<div class="evidence wrap">• Машины едут по левой стороне дороги.
+• Передний номер у машин белый, задний — жёлтый.
+• Вывески на английском: «Pharmacy», «Takeaway».
+• Двойная жёлтая линия вдоль бордюра.
+• Время съёмки (по данным источника) — около 12:00, тени падают в сторону от камеры, камера смотрит на север.</div>`,steps:[
+{q:"Какая страна подходит лучше всего?",o:["Великобритания","Ирландия","Австралия","Новая Зеландия"],a:0,e:"Везде левостороннее движение и английский, но белый передний и жёлтый задний номер — это Великобритания. В Ирландии оба номера белые."},
+{q:"Тени в полдень направлены на север. Что это значит?",o:["Северное полушарие — согласуется с Великобританией","Южное полушарие","Фото снято ночью","Камера перевёрнута"],a:0,e:"Это исключает Австралию и Новую Зеландию независимо от номеров."},
+{q:"Чем проверить направление теней в конкретном месте и времени?",o:["SunCalc","crt.sh","Sherlock","Have I Been Pwned"],a:0,e:"SunCalc показывает азимут и высоту солнца."},
+{q:"Как найти конкретную улицу среди тысяч?",o:["Overpass Turbo: аптека + takeaway рядом, затем сверка в Street View","Перебирать все улицы вручную","Спросить в комментариях","Это невозможно"],a:0,e:"Запрос по сочетанию объектов сокращает кандидатов до десятков, дальше — визуальная сверка."}]},
+{id:"fake",n:"05",t:"Вирусное фото",brief:"В канале пишут: «Сегодня затопило центр города!» и прикладывают фото. Проверьте, правда ли это свежий снимок.",ev:`<div class="evidence wrap">Обратный поиск (TinEye, сортировка «самые старые»):
+1) news.example.org — статья «Наводнение в Новом Городе», 18.05.2019, то же фото в большем разрешении.
+2) photo-stock.example — тот же кадр, загружен 20.05.2019.
+3) 14 репостов за последние сутки.
+
+Погода сегодня (архив метеосервиса): без осадков.</div>`,steps:[
+{q:"Какой вывод?",o:["Старое фото 2019 года выдают за сегодняшнее","Фото свежее","Фото сгенерировано нейросетью","Невозможно определить"],a:0,e:"Первое появление — 2019 год, сегодня осадков не было. Это вводящая в заблуждение публикация."},
+{q:"Почему важно разрешение фото в статье 2019 года?",o:["Оригинал обычно больше по размеру, копии сжаты","Большое фото всегда фейк","Это не важно","Оно показывает EXIF"],a:0,e:"Каждый репост сжимает изображение. Более крупная и чёткая версия ближе к первоисточнику."},
+{q:"Что нужно сохранить для разбора?",o:["Архивные копии поста и статьи, ссылки, дату проверки","Только скриншот без адреса","Ничего, всё и так понятно","Личные данные автора канала"],a:0,e:"Архив и ссылки позволяют любому повторить проверку."},
+{q:"Какой поисковик часто лучше всех находит места и лица в СНГ?",o:["Яндекс Картинки","TinEye","Shodan","crt.sh"],a:0,e:"Для русскоязычного сегмента Яндекс часто даёт больше совпадений. Проверяйте в нескольких сервисах."}]}
+];
+
+const TOOLS = [
+["Поиск","Google Advanced Search","https://www.google.com/advanced_search","Форма для операторов без запоминания"],
+["Поиск","OSINT Framework","https://osintframework.com/","Каталог инструментов по категориям"],
+["Поиск","Bellingcat Toolkit","https://bellingcat.gitbook.io/toolkit","Инструменты с описаниями от журналистов-расследователей"],
+["Изображения","Google Lens","https://lens.google.com/","Обратный поиск объектов и мест"],
+["Изображения","Яндекс Картинки","https://yandex.ru/images/","Обратный поиск, сильный по лицам и местам СНГ"],
+["Изображения","TinEye","https://tineye.com/","Сортировка по дате первого появления"],
+["Изображения","ExifTool","https://exiftool.org/","Чтение и анализ метаданных"],
+["Изображения","InVID / WeVerify","https://www.invid-project.eu/tools-and-services/invid-verification-plugin/","Плагин для проверки видео и фото"],
+["Люди","WhatsMyName","https://whatsmyname.app/","Проверка ника на сотнях сайтов"],
+["Люди","Sherlock","https://github.com/sherlock-project/sherlock","Консольный поиск ников"],
+["Люди","Maigret","https://github.com/soxoj/maigret","Поиск ников с отчётом, много русских сайтов"],
+["Люди","Have I Been Pwned","https://haveibeenpwned.com/","Проверка email в известных утечках"],
+["Карты","Google Earth","https://earth.google.com/web/","Спутник, 3D, исторические снимки"],
+["Карты","SunCalc","https://www.suncalc.org/","Положение солнца и тени"],
+["Карты","Overpass Turbo","https://overpass-turbo.eu/","Запросы к OpenStreetMap"],
+["Карты","Mapillary","https://www.mapillary.com/","Уличные панорамы от пользователей"],
+["Сайты","Wayback Machine","https://web.archive.org/","История страниц"],
+["Сайты","archive.today","https://archive.ph/","Сохранение копии страницы"],
+["Сайты","crt.sh","https://crt.sh/","Сертификаты и поддомены"],
+["Сайты","DNSDumpster","https://dnsdumpster.com/","DNS-записи домена"],
+["Сайты","Shodan","https://www.shodan.io/","Открытые сервисы в интернете"],
+["Практика","Trace Labs","https://www.tracelabs.org/","OSINT-CTF по поиску пропавших людей"],
+["Практика","GeoGuessr","https://www.geoguessr.com/","Тренировка геолокации"],
+["Практика","Bellingcat Guides","https://www.bellingcat.com/category/resources/how-tos/","Разборы реальных расследований"]
+];
+
+const BADGES = [
+["first","Первый шаг","Прочитать первый урок",s=>Object.keys(s.done).length>=1],
+["scholar","Теоретик","Прочитать все уроки",s=>LESSONS.every(l=>s.done[l.id])],
+["sharp","Меткий","10 верных ответов подряд",s=>s.bestRun>=10],
+["dork","Мастер запросов","Решить все задачи на операторы",s=>DORKS.every((_,i)=>s.dorks[i])],
+["case1","Первое дело","Закрыть один кейс",s=>Object.keys(s.cases).length>=1],
+["detective","Детектив","Закрыть все кейсы",s=>CASES.every(c=>s.cases[c.id]!=null)],
+["perfect","Чистая работа","Кейс без ошибок",s=>Object.values(s.cases).some(v=>v===4)],
+["streak3","Три дня подряд","Заниматься 3 дня подряд",s=>streak(s)>=3],
+["xp500","500 XP","Набрать 500 очков",s=>s.xp>=500]
+];
+
+/* ================= СОСТОЯНИЕ ================= */
+const KEY="osint-trainer-v1";
+const blank=()=>({xp:0,done:{},qs:{},dorks:{},cases:{},days:[],run:0,bestRun:0});
+let S=blank();
+try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(blank(),JSON.parse(raw));}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function touch(){const t=today();if(!S.days.includes(t)){S.days.push(t);S.days=S.days.slice(-60);}}
+function streak(s){const set=new Set(s.days);let n=0;const d=new Date();if(!set.has(today()))d.setDate(d.getDate()-1);
+  for(;;){const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");if(set.has(k)){n++;d.setDate(d.getDate()-1);}else break;}return n;}
+function addXP(n){const before=BADGES.filter(b=>b[3](S)).map(b=>b[0]);S.xp+=n;touch();save();renderXP();
+  const after=BADGES.filter(b=>b[3](S));const fresh=after.find(b=>!before.includes(b[0]));if(fresh)toast("Новый значок: "+fresh[1]);}
+function renderXP(){document.getElementById("xp").innerHTML="<b>"+S.xp+"</b> XP";}
+
+/* ================= УТИЛИТЫ ================= */
+const app=document.getElementById("app");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+let toastT;function toast(msg){let t=document.querySelector(".toast");if(!t){t=document.createElement("div");t.className="toast";t.setAttribute("role","status");document.body.appendChild(t);}
+  t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600);}
+function qid(q){return Q.indexOf(q);}
+function acc(){let r=0,w=0;Object.values(S.qs).forEach(v=>{r+=v.r;w+=v.w;});return {r,w,p:r+w?Math.round(r*100/(r+w)):0};}
+
+/* Вопрос с перемешанными вариантами. onDone(correct) */
+function questionCard(q,onDone,label){
+  const order=shuffle(q.o.map((_,i)=>i));
+  const el=document.createElement("div");el.className="card";
+  el.innerHTML=(label?`<div class="eyebrow">${label}</div>`:"")+`<h2>${esc(q.q)}</h2><div class="opts">${order.map(i=>`<button class="opt" data-i="${i}">${esc(q.o[i])}</button>`).join("")}</div>`;
+  el.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i,ok=i===q.a;
+    el.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(+x.dataset.i===q.a)x.classList.add("right");});
+    if(!ok)b.classList.add("wrong");
+    const ex=document.createElement("div");ex.className="explain";ex.innerHTML=(ok?'<b class="ok">Верно.</b> ':'<b class="bad">Неверно.</b> ')+esc(q.e);
+    el.appendChild(ex);onDone(ok,el);
+  });
+  return el;
+}
+
+/* ================= ЭКРАНЫ ================= */
+let view="home";
+const V={};
+
+V.home=()=>{
+  const done=Object.keys(S.done).length, a=acc(), st=streak(S);
+  const next=LESSONS.find(l=>!S.done[l.id]);
+  const caseNext=CASES.find(c=>S.cases[c.id]==null);
+  app.innerHTML=`
+  <div><div class="eyebrow">Серия: ${st} дн. · Точность: ${a.p}%</div><h1>Учитесь искать, проверять и не оставлять следов</h1></div>
+  <p class="lede">Короткие уроки, тренировка вопросами, конструктор поисковых запросов и кейсы на вымышленных данных. Прогресс хранится на этом устройстве.</p>
+  <div class="card">
+    <div class="row"><div class="grow"><div class="eyebrow">Уроки</div><b>${done} из ${LESSONS.length}</b></div><span class="tag">${Math.round(done*100/LESSONS.length)}%</span></div>
+    <div class="bar"><i style="width:${done*100/LESSONS.length}%"></i></div>
+    ${next?`<button class="btn" data-go="lesson:${next.id}">Продолжить: ${esc(next.t)}</button>`:`<button class="btn ghost" data-go="lessons">Все уроки пройдены — повторить</button>`}
+  </div>
+  <div class="card">
+    <div class="eyebrow">Быстрая тренировка</div>
+    <h2>10 вопросов, ошибки повторяются чаще</h2>
+    <div class="btns"><button class="btn" data-go="quiz">Начать</button><button class="btn ghost" data-go="dorks">Конструктор запросов</button></div>
+  </div>
+  ${caseNext?`<button class="card tap" data-go="case:${caseNext.id}"><div class="row"><span class="num">№${caseNext.n}</span><div class="grow"><div class="eyebrow">Следующее дело</div><h2>${esc(caseNext.t)}</h2></div></div><p class="lede">${esc(caseNext.brief)}</p></button>`:""}
+  <div class="card"><div class="eyebrow">Правило дня</div><p>${esc(TIPS[new Date().getDate()%TIPS.length])}</p></div>
+  <button class="btn ghost" data-go="tools">Справочник инструментов</button>`;
+};
+const TIPS=["Сначала вопрос, потом поиск. Запишите, что именно хотите узнать.","Один совпавший признак — совпадение. Три независимых — версия.","Сохраняйте страницу в архив до того, как её удалят.","Метаданные можно подделать. Проверяйте по самому кадру.","Не взаимодействуйте с объектом с личного аккаунта.","Отделяйте в заметках факты от выводов.","Пробуйте один и тот же поиск в Google, Яндексе и Bing — выдачи разные.","Свежий домен у «старой» компании — повод насторожиться."];
+
+V.lessons=()=>{
+  app.innerHTML=`<div><div class="eyebrow">${Object.keys(S.done).length} из ${LESSONS.length} прочитано</div><h1>Уроки</h1></div>
+  <div class="list">${LESSONS.map((l,i)=>`<button class="card tap" data-go="lesson:${l.id}"><div class="row"><span class="num">${String(i+1).padStart(2,"0")}</span><div class="grow"><h2>${esc(l.t)}</h2><p class="lede">${esc(l.s)}</p></div>${S.done[l.id]?'<span class="tag done">пройден</span>':`<span class="tag">${l.m} мин</span>`}</div></button>`).join("")}</div>`;
+};
+
+V.lesson=(id)=>{
+  const l=LESSONS.find(x=>x.id===id), i=LESSONS.indexOf(l), nx=LESSONS[i+1];
+  const qs=Q.filter(q=>q.l===id);
+  app.innerHTML=`<button class="btn ghost small" data-go="lessons" style="align-self:flex-start">← Все уроки</button>
+  <div><div class="eyebrow">Урок ${i+1} · ${l.m} мин</div><h1>${esc(l.t)}</h1></div>
+  <div class="card lesson-body">${l.b}</div>
+  <div class="card"><div class="eyebrow">Проверь себя</div><h2>${qs.length} вопроса по уроку</h2>
+  <div class="btns"><button class="btn" id="finish">${S.done[id]?"Пройти вопросы ещё раз":"Прочитал — к вопросам"}</button></div></div>
+  ${nx?`<button class="btn ghost" data-go="lesson:${nx.id}">Следующий урок: ${esc(nx.t)} →</button>`:""}`;
+  document.getElementById("finish").onclick=()=>{
+    if(!S.done[id]){S.done[id]=true;addXP(20);}
+    startQuiz(qs,"Вопросы: "+l.t);
+  };
+};
+
+/* ---- Тренировка ---- */
+V.drill=()=>{
+  const a=acc();
+  const weak=Q.filter(q=>{const s=S.qs[qid(q)];return s&&s.w>s.r;}).length;
+  app.innerHTML=`<div><div class="eyebrow">Точность ${a.p}% · ${a.r+a.w} ответов</div><h1>Тренировка</h1></div>
+  <button class="card tap" data-go="quiz"><div class="eyebrow">Смешанный режим</div><h2>10 случайных вопросов</h2><p class="lede">Сначала новые и те, где вы ошибались.</p></button>
+  ${weak?`<button class="card tap" id="weak"><div class="eyebrow">Работа над ошибками</div><h2>Слабые вопросы: ${weak}</h2><p class="lede">Только вопросы, где ошибок больше, чем верных ответов.</p></button>`:""}
+  <button class="card tap" data-go="dorks"><div class="eyebrow">Практика</div><h2>Конструктор поисковых запросов</h2><p class="lede">${Object.keys(S.dorks).length} из ${DORKS.length} задач решено.</p></button>
+  <div class="card"><div class="eyebrow">По темам</div><div class="seg">${LESSONS.map(l=>`<button data-topic="${l.id}">${esc(l.t)}</button>`).join("")}</div></div>`;
+  const w=document.getElementById("weak");if(w)w.onclick=()=>startQuiz(Q.filter(q=>{const s=S.qs[qid(q)];return s&&s.w>s.r;}),"Работа над ошибками");
+  app.querySelectorAll("[data-topic]").forEach(b=>b.onclick=()=>{const l=LESSONS.find(x=>x.id===b.dataset.topic);startQuiz(Q.filter(q=>q.l===l.id),"Тема: "+l.t);});
+};
+
+function pickQuiz(){
+  const scored=Q.map(q=>{const s=S.qs[qid(q)]||{r:0,w:0};const seen=s.r+s.w;return {q,w:(seen?0:3)+s.w*2-s.r*0.5+Math.random()*2};});
+  return scored.sort((a,b)=>b.w-a.w).slice(0,10).map(x=>x.q);
+}
+function startQuiz(list,title){
+  list=shuffle(list);let i=0,right=0;
+  const step=()=>{
+    if(i>=list.length){
+      const pct=Math.round(right*100/list.length);
+      app.innerHTML=`<div><div class="eyebrow">${esc(title)}</div><h1>Результат: ${right} из ${list.length}</h1></div>
+      <div class="card"><div class="bar"><i style="width:${pct}%"></i></div><p>${pct>=80?"Отлично. Можно переходить к кейсам.":pct>=50?"Неплохо. Повторите уроки по темам, где были ошибки.":"Стоит перечитать уроки и пройти тренировку ещё раз."}</p>
+      <div class="btns"><button class="btn" id="again">Ещё раз</button><button class="btn ghost" data-go="drill">К тренировкам</button></div></div>`;
+      document.getElementById("again").onclick=()=>startQuiz(title==="Смешанная тренировка"?pickQuiz():list,title);
+      window.scrollTo(0,0);return;
+    }
+    const q=list[i];
+    app.innerHTML=`<div class="row"><button class="btn ghost small" data-go="drill">✕</button><div class="grow"><div class="bar"><i style="width:${i*100/list.length}%"></i></div></div><span class="tag">${i+1}/${list.length}</span></div>`;
+    const lt=LESSONS.find(l=>l.id===q.l);
+    app.appendChild(questionCard(q,(ok,el)=>{
+      const k=qid(q);S.qs[k]=S.qs[k]||{r:0,w:0};
+      if(ok){S.qs[k].r++;right++;S.run++;S.bestRun=Math.max(S.bestRun,S.run);addXP(10);}else{S.qs[k].w++;S.run=0;save();}
+      const nb=document.createElement("button");nb.className="btn";nb.textContent=i+1<list.length?"Дальше":"Итоги";nb.onclick=()=>{i++;step();window.scrollTo(0,0);};
+      el.appendChild(nb);nb.focus({preventScroll:true});
+    },lt?lt.t:""));
+  };
+  view="quiz-run";setNav("drill");step();window.scrollTo(0,0);
+}
+V.quiz=()=>startQuiz(pickQuiz(),"Смешанная тренировка");
+
+/* ---- Конструктор запросов ---- */
+let dorkI=0;
+V.dorks=()=>{
+  const first=DORKS.findIndex((_,i)=>!S.dorks[i]);dorkI=first<0?0:first;renderDork();
+};
+function renderDork(){
+  const d=DORKS[dorkI];
+  app.innerHTML=`<div class="row"><button class="btn ghost small" data-go="drill">← Назад</button><div class="grow"></div><span class="tag">${dorkI+1}/${DORKS.length}</span>${S.dorks[dorkI]?'<span class="tag done">решено</span>':""}</div>
+  <div><div class="eyebrow">Конструктор запросов</div><h1>${esc(d.t)}</h1></div>
+  <div class="card">
+    <label for="dork-in" class="eyebrow">Ваш запрос</label>
+    <input type="text" id="dork-in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder='например: site:… filetype:…'>
+    <div class="seg" aria-label="Быстрая вставка">${["site:","filetype:","intitle:","inurl:","\"\"","-","OR","after:","before:","*."].map(t=>`<button data-ins="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+    <div class="btns"><button class="btn" id="dork-check">Проверить</button><button class="btn ghost" id="dork-hint">Ответ</button></div>
+    <div id="dork-res"></div>
+  </div>
+  <div class="btns"><button class="btn ghost" id="dprev" ${dorkI?"":"disabled"}>← Предыдущая</button><button class="btn ghost" id="dnext" ${dorkI<DORKS.length-1?"":"disabled"}>Следующая →</button></div>
+  <p class="lede" style="font-size:14px">Домены example.* зарезервированы для примеров. Ссылка «Открыть в Google» покажет, как работает запрос.</p>`;
+  const inp=document.getElementById("dork-in"),res=document.getElementById("dork-res");
+  app.querySelectorAll("[data-ins]").forEach(b=>b.onclick=()=>{let t=b.dataset.ins;const p=inp.selectionStart??inp.value.length;
+    const pre=inp.value.slice(0,p),post=inp.value.slice(p);const sp=pre&&!/\s$/.test(pre)&&t!=="*."?" ":"";
+    if(t==="OR")t=" OR ";inp.value=pre+sp+t+post;let c=(pre+sp+t).length;if(t==='""')c--;inp.focus();inp.setSelectionRange(c,c);});
+  const check=()=>{
+    const v=inp.value.trim();if(!v){res.innerHTML='<p class="lede">Введите запрос.</p>';return;}
+    const r=d.c.map(([re,lab])=>[re.test(v),lab]);const all=r.every(x=>x[0]);
+    res.innerHTML=`<div class="checks">${r.map(([ok,lab])=>`<div class="${ok?"ok":"no"}">${ok?"✓":"✗"} ${esc(lab)}</div>`).join("")}</div>
+    ${all?`<div class="explain"><b class="ok">Запрос составлен верно.</b> <a href="https://www.google.com/search?q=${encodeURIComponent(v)}" target="_blank" rel="noopener">Открыть в Google</a></div>`:""}`;
+    if(all&&!S.dorks[dorkI]){S.dorks[dorkI]=true;addXP(15);}
+  };
+  document.getElementById("dork-check").onclick=check;
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter")check();});
+  document.getElementById("dork-hint").onclick=()=>{res.innerHTML=`<div class="explain">Один из верных вариантов:<br><span class="mono">${esc(d.s)}</span></div>`;};
+  document.getElementById("dprev").onclick=()=>{dorkI--;renderDork();};
+  document.getElementById("dnext").onclick=()=>{dorkI++;renderDork();};
+}
+
+/* ---- Кейсы ---- */
+V.cases=()=>{
+  app.innerHTML=`<div><div class="eyebrow">${Object.keys(S.cases).length} из ${CASES.length} закрыто</div><h1>Кейсы</h1></div>
+  <p class="lede">Расследования на вымышленных данных. Изучите улики и ответьте на 4 вопроса.</p>
+  <div class="list">${CASES.map(c=>`<button class="card tap" data-go="case:${c.id}"><div class="row"><span class="num">№${c.n}</span><div class="grow"><h2>${esc(c.t)}</h2></div>${S.cases[c.id]!=null?`<span class="tag ${S.cases[c.id]===4?"done":"mark"}">${S.cases[c.id]}/4</span>`:'<span class="tag">открыто</span>'}</div><p class="lede">${esc(c.brief)}</p></button>`).join("")}</div>`;
+};
+V.case=(id)=>{
+  const c=CASES.find(x=>x.id===id);let i=0,right=0;
+  app.innerHTML=`<button class="btn ghost small" data-go="cases" style="align-self:flex-start">← Все кейсы</button>
+  <div><div class="eyebrow">Дело №${c.n}</div><h1>${esc(c.t)}</h1></div>
+  <div class="card"><p>${esc(c.brief)}</p><div class="eyebrow">Улики</div>${c.ev}</div><div id="steps" class="list"></div>`;
+  const box=document.getElementById("steps");
+  const step=()=>{
+    if(i>=c.steps.length){
+      const prev=S.cases[c.id];S.cases[c.id]=Math.max(prev??0,right);
+      if(prev==null)addXP(30+right*10);else save();
+      const fin=document.createElement("div");fin.className="card";
+      fin.innerHTML=`<div class="eyebrow">Дело закрыто</div><h2>${right} из ${c.steps.length} верно</h2><p class="lede">${right===4?"Чистая работа.":"Перечитайте пояснения к ошибкам и попробуйте ещё раз."}</p>
+      <div class="btns"><button class="btn" data-go="cases">К списку дел</button><button class="btn ghost" data-go="case:${c.id}">Пройти заново</button></div>`;
+      box.appendChild(fin);fin.scrollIntoView({behavior:"smooth",block:"start"});return;
+    }
+    const card=questionCard(c.steps[i],(ok,el)=>{if(ok)right++;
+      const nb=document.createElement("button");nb.className="btn";nb.textContent=i+1<c.steps.length?"Следующий вопрос":"Закрыть дело";
+      nb.onclick=()=>{nb.remove();i++;step();};el.appendChild(nb);
+    },`Вопрос ${i+1} из ${c.steps.length}`);
+    box.appendChild(card);if(i>0)card.scrollIntoView({behavior:"smooth",block:"start"});
+  };
+  step();
+};
+
+/* ---- Инструменты ---- */
+let toolCat="Все";
+V.tools=()=>{
+  const cats=["Все",...new Set(TOOLS.map(t=>t[0]))];
+  const list=TOOLS.filter(t=>toolCat==="Все"||t[0]===toolCat);
+  app.innerHTML=`<button class="btn ghost small" data-go="home" style="align-self:flex-start">← Главная</button>
+  <div><div class="eyebrow">${TOOLS.length} сервисов</div><h1>Справочник инструментов</h1></div>
+  <div class="seg">${cats.map(c=>`<button data-cat="${esc(c)}" aria-pressed="${c===toolCat}">${esc(c)}</button>`).join("")}</div>
+  <div class="card">${list.map(t=>`<div class="tool"><a href="${t[2]}" target="_blank" rel="noopener">${esc(t[1])} ↗</a><span>${esc(t[3])}${toolCat==="Все"?" · "+esc(t[0]):""}</span></div>`).join("")}</div>
+  <p class="lede" style="font-size:14px">Используйте инструменты только для законных целей и пассивного поиска.</p>`;
+  app.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{toolCat=b.dataset.cat;V.tools();});
+};
+
+/* ---- Прогресс ---- */
+V.stats=()=>{
+  const a=acc();
+  app.innerHTML=`<div><div class="eyebrow">Ваш прогресс</div><h1>Прогресс</h1></div>
+  <div class="stats">
+    <div class="stat"><b>${S.xp}</b><span>очков опыта</span></div>
+    <div class="stat"><b>${streak(S)}</b><span>дней подряд</span></div>
+    <div class="stat"><b>${a.p}%</b><span>точность (${a.r} из ${a.r+a.w})</span></div>
+    <div class="stat"><b>${Object.keys(S.cases).length}/${CASES.length}</b><span>дел закрыто</span></div>
+  </div>
+  <div class="card"><div class="eyebrow">По темам</div>${LESSONS.map(l=>{let r=0,w=0;Q.forEach((q,k)=>{if(q.l===l.id&&S.qs[k]){r+=S.qs[k].r;w+=S.qs[k].w;}});const p=r+w?Math.round(r*100/(r+w)):0;
+    return `<div class="row"><div class="grow" style="font-size:14px">${esc(l.t)}</div><span class="tag">${r+w?p+"%":"—"}</span></div><div class="bar"><i style="width:${p}%"></i></div>`;}).join("")}</div>
+  <div><div class="eyebrow" style="margin-bottom:8px">Значки</div><div class="badges">${BADGES.map(b=>`<div class="badge ${b[3](S)?"on":""}"><b>${esc(b[1])}</b>${esc(b[2])}</div>`).join("")}</div></div>
+  <div class="card"><div class="eyebrow">Сброс</div><p class="lede">Удалить весь прогресс на этом устройстве.</p><div class="btns"><button class="btn ghost" id="reset">Сбросить прогресс</button></div><div id="reset-confirm" hidden><p>Точно? Это нельзя отменить.</p><div class="btns"><button class="btn" id="reset-yes" style="background:var(--bad)">Да, сбросить</button><button class="btn ghost" id="reset-no">Отмена</button></div></div></div>`;
+  document.getElementById("reset").onclick=()=>{document.getElementById("reset-confirm").hidden=false;};
+  document.getElementById("reset-no").onclick=()=>{document.getElementById("reset-confirm").hidden=true;};
+  document.getElementById("reset-yes").onclick=()=>{S=blank();save();renderXP();toast("Прогресс сброшен");V.stats();};
+};
+
+/* ================= НАВИГАЦИЯ ================= */
+const NAVMAP={home:"home",lessons:"lessons",lesson:"lessons",drill:"drill",quiz:"drill",dorks:"drill",cases:"cases",case:"cases",stats:"stats",tools:"home"};
+function setNav(v){
+  document.querySelectorAll("#nav button").forEach(b=>{if(b.dataset.v===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});}
+function go(target){
+  const [v,arg]=target.split(":");view=v;setNav(NAVMAP[v]||"home");
+  (V[v]||V.home)(arg);window.scrollTo(0,0);
+  try{sessionStorage.setItem(KEY+"-view",target);}catch(e){}
+}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){e.preventDefault();go(g.dataset.go);}});
+document.getElementById("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.v);});
+renderXP();
+let startView="home";try{const sv=sessionStorage.getItem(KEY+"-view");if(sv&&!sv.startsWith("quiz"))startView=sv;}catch(e){}
+go(startView);
+</script>
+
+</html>
