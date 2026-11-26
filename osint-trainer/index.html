@@ -597,9 +597,10 @@ function renderDork(){
     const pre=inp.value.slice(0,p),post=inp.value.slice(p);const sp=pre&&!/\s$/.test(pre)&&t!=="*."?" ":"";
     if(t==="OR")t=" OR ";inp.value=pre+sp+t+post;let c=(pre+sp+t).length;if(t==='""')c--;inp.focus();inp.setSelectionRange(c,c);});
   const check=()=>{
-    const v=inp.value.trim();if(!v){res.innerHTML='<p class="lede">Введите запрос.</p>';return;}
+    const raw=inp.value.trim();if(!raw){res.innerHTML='<p class="lede">Введите запрос.</p>';return;}
+    const v=raw.replace(/[«»“”„‟″]/g,'"').replace(/[–—−]/g,'-');const fixed=v!==raw;if(fixed)inp.value=v;
     const r=d.c.map(([re,lab])=>[re.test(v),lab]);const all=r.every(x=>x[0]);
-    res.innerHTML=`<div class="checks">${r.map(([ok,lab])=>`<div class="${ok?"ok":"no"}">${ok?"✓":"✗"} ${esc(lab)}</div>`).join("")}</div>
+    res.innerHTML=(fixed?`<div class="explain"><b>Исправил запрос.</b> Клавиатура телефона заменила прямые кавычки "" на «ёлочки» или дефис на тире. Поисковики понимают только прямые кавычки и обычный дефис. Чтобы вводить их без замены, пользуйтесь кнопкой "" ниже или отключите в клавиатуре автозамену кавычек.</div>`:"")+`<div class="checks">${r.map(([ok,lab])=>`<div class="${ok?"ok":"no"}">${ok?"✓":"✗"} ${esc(lab)}</div>`).join("")}</div>
     ${all?`<div class="explain"><b class="ok">Запрос составлен верно.</b> <a href="https://www.google.com/search?q=${encodeURIComponent(v)}" target="_blank" rel="noopener">Открыть в Google</a></div>`:""}`;
     if(all&&!S.dorks[dorkI]){S.dorks[dorkI]=true;addXP(15);}
   };
