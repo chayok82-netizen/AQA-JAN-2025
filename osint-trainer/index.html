@@ -412,6 +412,7 @@ const TOOLS = [
 ["Поиск","Google Advanced Search","https://www.google.com/advanced_search","Форма для операторов без запоминания"],
 ["Поиск","OSINT Framework","https://osintframework.com/","Каталог инструментов по категориям"],
 ["Поиск","Bellingcat Toolkit","https://bellingcat.gitbook.io/toolkit","Инструменты с описаниями от журналистов-расследователей"],
+["Изображения","Метаскоп","https://claude.ai/artifact/QtZoCAKYFFxkjEmFmDJdxr","Наш просмотрщик метаданных фото и документов, как ExifTool"],
 ["Изображения","Google Lens","https://lens.google.com/","Обратный поиск объектов и мест"],
 ["Изображения","Яндекс Картинки","https://yandex.ru/images/","Обратный поиск, сильный по лицам и местам СНГ"],
 ["Изображения","TinEye","https://tineye.com/","Сортировка по дате первого появления"],
@@ -508,7 +509,7 @@ V.home=()=>{
   </div>
   ${caseNext?`<button class="card tap" data-go="case:${caseNext.id}"><div class="row"><span class="num">№${caseNext.n}</span><div class="grow"><div class="eyebrow">Следующее дело</div><h2>${esc(caseNext.t)}</h2></div></div><p class="lede">${esc(caseNext.brief)}</p></button>`:""}
   <div class="card"><div class="eyebrow">Правило дня</div><p>${esc(TIPS[new Date().getDate()%TIPS.length])}</p></div>
-  <button class="btn ghost" data-go="tools">Справочник инструментов</button>`;
+  <div class="btns"><a class="btn ghost" href="https://claude.ai/artifact/QtZoCAKYFFxkjEmFmDJdxr" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Метаскоп: метаданные файла ↗</a><button class="btn ghost" data-go="tools">Справочник инструментов</button></div>`;
 };
 const TIPS=["Сначала вопрос, потом поиск. Запишите, что именно хотите узнать.","Один совпавший признак — совпадение. Три независимых — версия.","Сохраняйте страницу в архив до того, как её удалят.","Метаданные можно подделать. Проверяйте по самому кадру.","Не взаимодействуйте с объектом с личного аккаунта.","Отделяйте в заметках факты от выводов.","Пробуйте один и тот же поиск в Google, Яндексе и Bing — выдачи разные.","Свежий домен у «старой» компании — повод насторожиться."];
 

@@ -1,0 +1,529 @@
+<title>Метаскоп</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Unbounded:wght@500;700&display=swap">
+<style>
+/* Layout: single column tool; drop zone → summary → insights → grouped tag table, like an exiftool dump made readable */
+:root{
+  --bg:#eef1f5; --surface:#ffffff; --sunk:#e3e8ef; --ink:#14202e; --muted:#5b6b7e; --line:#d3dbe6;
+  --accent:#1f5fd6; --accent-ink:#ffffff; --mark:#d9930a; --mark-soft:#fbefd4;
+  --ok:#1d7f46; --ok-soft:#dcf1e4; --bad:#b93636; --bad-soft:#f8e0e0;
+  --f-display:"Unbounded","IBM Plex Sans",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --r:12px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1420; --surface:#152030; --sunk:#0f1826; --ink:#e5ecf4; --muted:#93a3b8; --line:#26364a;
+  --accent:#6b9fff; --accent-ink:#0b1422; --mark:#f0b73a; --mark-soft:#3a2f16;
+  --ok:#4cc27f; --ok-soft:#163626; --bad:#f07777; --bad-soft:#3d1c1f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1420; --surface:#152030; --sunk:#0f1826; --ink:#e5ecf4; --muted:#93a3b8; --line:#26364a;
+  --accent:#6b9fff; --accent-ink:#0b1422; --mark:#f0b73a; --mark-soft:#3a2f16;
+  --ok:#4cc27f; --ok-soft:#163626; --bad:#f07777; --bad-soft:#3d1c1f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line);
+  padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:12px}
+.brand{font-family:var(--f-display);font-weight:700;font-size:17px;flex:1;min-width:0}
+.brand small{display:block;font-family:var(--f-mono);font-weight:400;font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+main{max-width:760px;margin:0 auto;padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+h1{font-family:var(--f-display);font-weight:700;font-size:21px;line-height:1.25;margin:0;text-wrap:balance;word-break:break-word}
+h2{font-family:var(--f-display);font-weight:500;font-size:16px;margin:0;text-wrap:balance}
+p{margin:0}
+.lede{color:var(--muted);font-size:15px}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.drop{border:2px dashed var(--line);border-radius:var(--r);background:var(--surface);padding:22px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;cursor:pointer}
+.drop.over{border-color:var(--accent);background:var(--sunk)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.btn{border:0;border-radius:10px;padding:12px 18px;font-weight:600;cursor:pointer;background:var(--accent);color:var(--accent-ink);min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn.ghost{background:var(--sunk);color:var(--ink)}
+.btn.small{min-height:36px;padding:7px 12px;font-size:14px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.sample{font-size:14px;background:var(--mark-soft);border:1px solid var(--mark);border-radius:10px;padding:10px 12px}
+.head{display:flex;gap:14px;align-items:flex-start}
+.head .pv{width:96px;height:96px;flex:none;border-radius:10px;background:var(--sunk);object-fit:cover;border:1px solid var(--line)}
+.head .pv.doc{display:flex;align-items:center;justify-content:center;font-family:var(--f-mono);font-weight:600;color:var(--muted)}
+.head>div{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+.head h1{font-size:17px;overflow-wrap:anywhere}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-family:var(--f-mono);font-size:12px;padding:2px 8px;border-radius:6px;background:var(--sunk);color:var(--muted)}
+.chip.hot{background:var(--mark-soft);color:var(--ink)}
+.sum{display:grid;grid-template-columns:1fr;gap:0}
+.sum div{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.sum div:last-child{border-bottom:0}
+.sum dt{color:var(--muted);margin:0}
+.sum dd{margin:0;word-break:break-word;font-variant-numeric:tabular-nums}
+.ins{display:flex;flex-direction:column;gap:8px}
+.in{border-left:3px solid var(--line);background:var(--sunk);padding:10px 12px;border-radius:0 8px 8px 0;font-size:15px}
+.in b{display:block}
+.in.warn{border-color:var(--mark);background:var(--mark-soft)}
+.in.key{border-color:var(--bad);background:var(--bad-soft)}
+.in.good{border-color:var(--ok);background:var(--ok-soft)}
+.maps{display:flex;gap:8px;flex-wrap:wrap}
+.thumbs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.thumbs figure{margin:0;display:flex;flex-direction:column;gap:4px;min-width:0}
+.thumbs img{width:100%;max-width:100%;border-radius:8px;border:1px solid var(--line);background:var(--sunk)}
+.thumbs figcaption{font-size:13px;color:var(--muted)}
+input[type=search]{width:100%;font:inherit;font-size:15px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
+input[type=search]:focus{outline:none;border-color:var(--accent)}
+.grp{display:flex;flex-direction:column}
+.grp h3{font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mark);margin:14px 0 4px;font-weight:600}
+.grp:first-child h3{margin-top:0}
+.kv{display:grid;grid-template-columns:1fr;gap:2px;padding:8px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border-bottom:0}
+.kv .k{font-family:var(--f-mono);font-size:13px;color:var(--muted);word-break:break-word}
+.kv .k i{font-style:normal;font-family:var(--f-body);color:var(--muted);opacity:.85}
+.kv .v{font-family:var(--f-mono);font-size:14px;word-break:break-word;white-space:pre-wrap}
+@media (min-width:600px){.kv{grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:12px}}
+details{font-size:14px}
+details summary{cursor:pointer;color:var(--accent);font-weight:600}
+pre.raw{font-family:var(--f-mono);font-size:12px;background:var(--sunk);border-radius:8px;padding:10px;overflow-x:auto;max-height:340px;margin:8px 0 0}
+textarea.copy{width:100%;height:160px;font-family:var(--f-mono);font-size:12px;background:var(--sunk);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:calc(100% - 32px)}
+.spin{color:var(--muted);font-size:15px}
+</style>
+
+<header class="top">
+  <div class="brand">Метаскоп<small>метаданные фото и документов</small></div>
+</header>
+
+<main>
+  <label class="drop" id="drop" for="file">
+    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--accent)"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><path d="M8 10.5h5M10.5 8v5"/></svg>
+    <h2>Выбрать файл</h2>
+    <p class="lede">JPEG, PNG, WebP, HEIC, TIFF/DNG, PDF, DOCX, XLSX, PPTX, ODT. Файл обрабатывается только на этом устройстве и никуда не отправляется.</p>
+    <input type="file" id="file">
+  </label>
+  <div id="out"></div>
+</main>
+
+<script>
+/* ============ ТАБЛИЦЫ ТЕГОВ ============ */
+const MAIN={0x100:["ImageWidth","Ширина"],0x101:["ImageHeight","Высота"],0x102:["BitsPerSample"],0x103:["Compression","Сжатие"],0x106:["PhotometricInterpretation"],
+0x10E:["ImageDescription","Описание"],0x10F:["Make","Производитель"],0x110:["Model","Модель"],0x111:["StripOffsets"],0x112:["Orientation","Ориентация"],0x115:["SamplesPerPixel"],
+0x11A:["XResolution"],0x11B:["YResolution"],0x128:["ResolutionUnit"],0x131:["Software","Программа"],0x132:["ModifyDate","Дата изменения"],0x13B:["Artist","Автор"],
+0x13C:["HostComputer","Компьютер"],0x201:["ThumbnailOffset"],0x202:["ThumbnailLength"],0x213:["YCbCrPositioning"],0x4746:["Rating","Оценка"],0x8298:["Copyright","Авторские права"],
+0x829A:["ExposureTime","Выдержка"],0x829D:["FNumber","Диафрагма"],0x8822:["ExposureProgram","Режим съёмки"],0x8827:["ISO"],0x8830:["SensitivityType"],
+0x9000:["ExifVersion"],0x9003:["DateTimeOriginal","Дата съёмки"],0x9004:["CreateDate","Дата оцифровки"],0x9010:["OffsetTime","Часовой пояс изменения"],
+0x9011:["OffsetTimeOriginal","Часовой пояс съёмки"],0x9012:["OffsetTimeDigitized"],0x9101:["ComponentsConfiguration"],0x9201:["ShutterSpeedValue"],0x9202:["ApertureValue"],
+0x9203:["BrightnessValue","Яркость"],0x9204:["ExposureCompensation","Экспокоррекция"],0x9205:["MaxApertureValue"],0x9206:["SubjectDistance","Дистанция до объекта"],
+0x9207:["MeteringMode","Замер экспозиции"],0x9208:["LightSource"],0x9209:["Flash","Вспышка"],0x920A:["FocalLength","Фокусное расстояние"],0x9214:["SubjectArea"],
+0x927C:["MakerNote","Данные производителя"],0x9286:["UserComment","Комментарий"],0x9290:["SubSecTime"],0x9291:["SubSecTimeOriginal"],0x9292:["SubSecTimeDigitized"],
+0x9C9B:["XPTitle","Заголовок (Windows)"],0x9C9C:["XPComment","Комментарий (Windows)"],0x9C9D:["XPAuthor","Автор (Windows)"],0x9C9E:["XPKeywords","Ключевые слова"],0x9C9F:["XPSubject","Тема"],
+0xA000:["FlashpixVersion"],0xA001:["ColorSpace","Цветовое пространство"],0xA002:["ExifImageWidth","Ширина"],0xA003:["ExifImageHeight","Высота"],0xA217:["SensingMethod"],
+0xA300:["FileSource"],0xA301:["SceneType"],0xA401:["CustomRendered"],0xA402:["ExposureMode","Режим экспозиции"],0xA403:["WhiteBalance","Баланс белого"],
+0xA404:["DigitalZoomRatio","Цифровой зум"],0xA405:["FocalLengthIn35mmFormat","ЭФР"],0xA406:["SceneCaptureType","Сюжет"],0xA420:["ImageUniqueID","Уникальный ID снимка"],
+0xA430:["OwnerName","Владелец камеры"],0xA431:["SerialNumber","Серийный номер камеры"],0xA432:["LensInfo","Параметры объектива"],0xA433:["LensMake","Производитель объектива"],
+0xA434:["LensModel","Объектив"],0xA435:["LensSerialNumber","Серийный номер объектива"],0x8769:["ExifOffset"],0x8825:["GPSInfo"],0xC612:["DNGVersion"],0xC614:["UniqueCameraModel","Модель камеры"]};
+const GPS={0:["GPSVersionID"],1:["GPSLatitudeRef"],2:["GPSLatitude","Широта"],3:["GPSLongitudeRef"],4:["GPSLongitude","Долгота"],5:["GPSAltitudeRef"],6:["GPSAltitude","Высота над морем"],
+7:["GPSTimeStamp","Время GPS (UTC)"],8:["GPSSatellites"],9:["GPSStatus"],10:["GPSMeasureMode"],11:["GPSDOP","Точность (DOP)"],12:["GPSSpeedRef"],13:["GPSSpeed","Скорость"],
+14:["GPSTrackRef"],15:["GPSTrack","Направление движения"],16:["GPSImgDirectionRef"],17:["GPSImgDirection","Куда смотрела камера"],18:["GPSMapDatum"],
+27:["GPSProcessingMethod","Источник координат"],29:["GPSDateStamp","Дата GPS (UTC)"],31:["GPSHPositioningError","Погрешность, м"]};
+const INTEROP={1:["InteropIndex"],2:["InteropVersion"]};
+const IPTC={5:["ObjectName","Название"],25:["Keywords","Ключевые слова"],55:["DateCreated","Дата создания"],60:["TimeCreated","Время создания"],80:["By-line","Автор"],
+85:["By-lineTitle","Должность автора"],90:["City","Город"],92:["Sub-location","Место"],95:["Province-State","Регион"],100:["Country-PrimaryLocationCode","Код страны"],
+101:["Country-PrimaryLocationName","Страна"],105:["Headline","Заголовок"],110:["Credit","Источник (credit)"],115:["Source","Источник"],116:["CopyrightNotice","Авторские права"],
+120:["Caption-Abstract","Подпись"],122:["Writer-Editor","Редактор"]};
+const DOCRU={"dc:creator":"Автор","cp:lastModifiedBy":"Последний редактор","dcterms:created":"Создан","dcterms:modified":"Изменён","dc:title":"Название","dc:subject":"Тема",
+"cp:keywords":"Ключевые слова","cp:revision":"Номер правки","cp:lastPrinted":"Последняя печать","Application":"Программа","AppVersion":"Версия программы","Company":"Организация",
+"Manager":"Руководитель","Template":"Шаблон","TotalTime":"Время редактирования, мин","Pages":"Страниц","Words":"Слов","meta:initial-creator":"Автор","meta:creation-date":"Создан",
+"dc:date":"Изменён","meta:generator":"Программа","meta:editing-duration":"Время редактирования","meta:editing-cycles":"Число сохранений","Author":"Автор","Creator":"Программа-создатель",
+"Producer":"Программа PDF","CreationDate":"Создан","ModDate":"Изменён","Title":"Название","Subject":"Тема","Keywords":"Ключевые слова","xmp:CreatorTool":"Программа",
+"xmp:CreateDate":"Создан","xmp:ModifyDate":"Изменён","photoshop:City":"Город","photoshop:Country":"Страна","photoshop:Credit":"Источник","Iptc4xmpExt:DigitalSourceType":"Происхождение",
+"photoshop:DateCreated":"Дата создания","xmpMM:History":"История правок","tiff:Make":"Производитель","tiff:Model":"Модель","exif:GPSLatitude":"Широта","exif:GPSLongitude":"Долгота"};
+
+/* ============ УТИЛИТЫ ============ */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const latin1=b=>{let s="";for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return s;};
+function utf8(b){try{return new TextDecoder("utf-8",{fatal:true}).decode(b);}catch(e){return latin1(b);}}
+const utf16le=b=>new TextDecoder("utf-16le").decode(b).replace(/\0+$/,"");
+const trimN=n=>{if(!isFinite(n))return "—";return String(Math.round(n*10000)/10000);};
+const rat=p=>Array.isArray(p)?(p[1]?p[0]/p[1]:NaN):p;
+const pad=n=>String(n).padStart(2,"0");
+function fmtSize(n){return n<1024?n+" Б":n<1048576?(n/1024).toFixed(1)+" КБ":(n/1048576).toFixed(2)+" МБ";}
+function find(b,pat,from=0,to=b.length){const p0=pat[0],L=pat.length;outer:for(let i=from;i<=to-L;i++){if(b[i]!==p0)continue;for(let j=1;j<L;j++)if(b[i+j]!==pat[j])continue outer;return i;}return -1;}
+const bytesOf=s=>Uint8Array.from(s,c=>c.charCodeAt(0));
+let toastT;function toast(m){let t=document.querySelector(".toast");if(!t){t=document.createElement("div");t.className="toast";t.setAttribute("role","status");document.body.appendChild(t);}t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400);}
+
+/* ============ TIFF / EXIF ============ */
+const TT={1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8};
+function parseTIFF(bytes,base,ctx){
+  const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  if(base+8>bytes.length)return false;
+  const bo=dv.getUint16(base);if(bo!==0x4949&&bo!==0x4D4D)return false;const le=bo===0x4949;
+  const len=bytes.length-base;
+  const u16=o=>dv.getUint16(base+o,le),u32=o=>dv.getUint32(base+o,le);
+  if(u16(2)!==42)return false;
+  const seen=new Set();
+  function rd(type,count,off){
+    const sz=TT[type];
+    if(type===2){let s=bytes.subarray(base+off,base+off+count);const z=s.indexOf(0);if(z>=0)s=s.subarray(0,z);return utf8(s).trim();}
+    if(type===1||type===6||type===7)return bytes.slice(base+off,base+off+count);
+    const a=[];for(let i=0;i<count&&i<512;i++){const p=off+i*sz;
+      if(type===3)a.push(u16(p));else if(type===8)a.push(dv.getInt16(base+p,le));else if(type===4)a.push(u32(p));else if(type===9)a.push(dv.getInt32(base+p,le));
+      else if(type===5)a.push([u32(p),u32(p+4)]);else if(type===10)a.push([dv.getInt32(base+p,le),dv.getInt32(base+p+4,le)]);
+      else if(type===11)a.push(dv.getFloat32(base+p,le));else if(type===12)a.push(dv.getFloat64(base+p,le));}
+    return count===1?a[0]:a;
+  }
+  function ifd(off,group){
+    if(!off||seen.has(off)||off+2>len)return 0;seen.add(off);
+    const n=u16(off);if(n>1000||off+2+n*12>len)return 0;
+    for(let i=0;i<n;i++){const e=off+2+i*12;const tag=u16(e),type=u16(e+2),count=u32(e+4),sz=TT[type];if(!sz)continue;
+      const total=sz*count;const vo=total>4?u32(e+8):e+8;if(vo+total>len)continue;
+      const v=rd(type,count,vo);
+      if(tag===0x8769&&group!=="GPS"){ifd(v,"EXIF");continue;}
+      if(tag===0x8825&&group!=="GPS"){ifd(v,"GPS");continue;}
+      if(tag===0xA005&&group!=="GPS"){ifd(v,"Interop");continue;}
+      if(tag===0x14A||tag===0x111||tag===0x117)continue;
+      ctx.exif.push({g:group,tag,type,count,v});
+      if(group==="IFD1"&&tag===0x201)ctx.thumbOff=base+v;
+      if(group==="IFD1"&&tag===0x202)ctx.thumbLen=v;
+    }
+    return off+6+n*12<=len?u32(off+2+n*12):0;
+  }
+  const nx=ifd(u32(4),"IFD0");if(nx)ifd(nx,"IFD1");
+  return true;
+}
+const MAPS={Orientation:{1:"Нормальная",2:"Отражено по горизонтали",3:"Повёрнуто на 180°",4:"Отражено по вертикали",5:"Отражено и повёрнуто",6:"Повёрнуто на 90° по часовой",7:"Отражено и повёрнуто",8:"Повёрнуто на 90° против часовой"},
+ResolutionUnit:{1:"нет",2:"дюймы",3:"см"},ExposureProgram:{0:"Не задан",1:"Ручной",2:"Программный",3:"Приоритет диафрагмы",4:"Приоритет выдержки",5:"Творческий",6:"Спорт",7:"Портрет",8:"Пейзаж"},
+MeteringMode:{0:"Неизвестно",1:"Средний",2:"Центровзвешенный",3:"Точечный",4:"Многоточечный",5:"Матричный",6:"Частичный",255:"Другой"},ColorSpace:{1:"sRGB",2:"Adobe RGB",65535:"Не откалибровано"},
+WhiteBalance:{0:"Авто",1:"Ручной"},ExposureMode:{0:"Авто",1:"Ручной",2:"Брекетинг"},SceneCaptureType:{0:"Стандарт",1:"Пейзаж",2:"Портрет",3:"Ночь"},YCbCrPositioning:{1:"Центрированное",2:"Совмещённое"},
+Compression:{1:"Без сжатия",6:"JPEG (старый)",7:"JPEG",8:"Deflate"},GPSAltitudeRef:{0:"Над уровнем моря",1:"Ниже уровня моря"},GPSLatitudeRef:{N:"Север",S:"Юг"},GPSLongitudeRef:{E:"Восток",W:"Запад"},
+GPSSpeedRef:{K:"км/ч",M:"миль/ч",N:"узлы"},GPSImgDirectionRef:{T:"Истинный север",M:"Магнитный север"},GPSTrackRef:{T:"Истинный север",M:"Магнитный север"},
+CustomRendered:{0:"Обычная обработка",1:"Особая обработка"},SensingMethod:{1:"Не задан",2:"Однокристальная матрица",7:"Трилинейная"},LightSource:{0:"Неизвестно",1:"Дневной свет",2:"Флуоресцентный",3:"Лампа накаливания",4:"Вспышка",9:"Ясно",10:"Облачно",11:"Тень"}};
+function dms(v){if(!Array.isArray(v)||v.length<3)return null;const d=rat(v[0]),m=rat(v[1]),s=rat(v[2]);return {dec:d+m/60+s/3600,str:`${Math.floor(d)}° ${Math.floor(m)}′ ${(s+(m%1)*60).toFixed(2)}″`};}
+function bytesVal(name,b){
+  if(/Version$/.test(name)||name==="InteropVersion"){const s=latin1(b).replace(/\0/g,"");return /^[\x20-\x7e]+$/.test(s)?s:[...b].join(".");}
+  if(name==="ComponentsConfiguration")return [...b].map(x=>["-","Y","Cb","Cr","R","G","B"][x]||"").join(" ").trim();
+  if(name==="UserComment"||name==="GPSProcessingMethod"){const h=latin1(b.subarray(0,8));const rest=b.subarray(8);let s=h.startsWith("UNICODE")?(new TextDecoder(rest[0]===0?"utf-16be":"utf-16le")).decode(rest):h.startsWith("ASCII")||/^\0{8}$/.test(h)?utf8(rest):utf8(b);s=s.replace(/\0/g,"").trim();return s||"(пусто)";}
+  if(/^XP/.test(name))return utf16le(b);
+  if(name==="MakerNote")return `(${b.length} байт, внутренний формат производителя)`;
+  if(name==="FileSource")return b[0]===3?"Цифровая камера":String(b[0]);
+  if(name==="SceneType")return b[0]===1?"Снято напрямую":String(b[0]);
+  if(name==="GPSVersionID")return [...b].join(".");
+  if(b.length<=16)return [...b].map(x=>x.toString(16).padStart(2,"0")).join(" ");
+  return `(${b.length} байт двоичных данных)`;
+}
+function fmtExif(name,t){
+  const v=t.v;
+  if(v instanceof Uint8Array){if(v.length===1&&MAPS[name]&&MAPS[name][v[0]]!=null)return MAPS[name][v[0]];return bytesVal(name,v);}
+  if(MAPS[name]&&MAPS[name][v]!=null)return MAPS[name][v];
+  const isR=t.type===5||t.type===10;const r=isR&&t.count===1?rat(v):null;
+  switch(name){
+    case "ExposureTime":{if(!isR)return v+" с";const n=v[0],d=v[1];if(!d)return "—";return n/d<1?`1/${Math.round(d/n)} с`:trimN(n/d)+" с";}
+    case "FNumber":return "f/"+trimN(r);
+    case "FocalLength":return trimN(r)+" мм";
+    case "FocalLengthIn35mmFormat":return v+" мм";
+    case "ExposureCompensation":return (r>0?"+":"")+trimN(r)+" EV";
+    case "ShutterSpeedValue":return r!=null&&isFinite(r)?`1/${Math.round(2**r)} с`:"—";
+    case "ApertureValue":case "MaxApertureValue":return r!=null&&isFinite(r)?"f/"+(2**(r/2)).toFixed(1):"—";
+    case "SubjectDistance":return trimN(r)+" м";
+    case "Flash":return typeof v==="number"?((v&1)?"Сработала":"Не сработала")+((v&0x18)===0x18?", авто":""):String(v);
+    case "LensInfo":if(Array.isArray(v)&&v.length===4){const [a,b,c,d]=v.map(rat);return `${trimN(a)}–${trimN(b)} мм, f/${isFinite(c)?trimN(c):"?"}–${isFinite(d)?trimN(d):"?"}`;}break;
+    case "GPSLatitude":case "GPSLongitude":{const x=dms(v);return x?x.str:"—";}
+    case "GPSAltitude":return trimN(r)+" м";
+    case "GPSTimeStamp":if(Array.isArray(v)&&v.length===3){const [h,m,s]=v.map(rat);return `${pad(Math.floor(h))}:${pad(Math.floor(m))}:${pad(Math.floor(s))}`;}break;
+    case "GPSImgDirection":case "GPSTrack":return trimN(r)+"°";
+    case "GPSSpeed":return trimN(r);
+    case "GPSHPositioningError":return trimN(r)+" м";
+  }
+  if(isR){const arr=t.count===1?[v]:v;return arr.map(p=>trimN(rat(p))).join(" ");}
+  if(Array.isArray(v))return v.length>16?v.slice(0,16).join(" ")+` … (${v.length})`:v.join(" ");
+  return String(v);
+}
+
+/* ============ JPEG ============ */
+function parseIPTC(b,ctx){
+  let p=0;while(p+5<=b.length){if(b[p]!==0x1C){p++;continue;}const rec=b[p+1],ds=b[p+2],L=(b[p+3]<<8)|b[p+4];const d=b.subarray(p+5,p+5+L);p+=5+L;
+    if(rec!==2||!IPTC[ds])continue;const [n,ru]=IPTC[ds];let val=utf8(d).trim();
+    if(n==="DateCreated"&&/^\d{8}$/.test(val))val=`${val.slice(0,4)}:${val.slice(4,6)}:${val.slice(6)}`;
+    const ex=ctx.rows.find(r=>r.g==="IPTC"&&r.k===n);if(ex)ex.v+=", "+val;else ctx.rows.push({g:"IPTC",k:n,ru,v:val});}
+}
+function parsePS(b,ctx){
+  let p=find(b,bytesOf("8BIM"));while(p>=0&&p+12<=b.length){if(latin1(b.subarray(p,p+4))!=="8BIM")break;const id=(b[p+4]<<8)|b[p+5];let nl=b[p+6];let q=p+7+nl;if((nl+1)%2)q++;
+    const size=(b[q]<<24|b[q+1]<<16|b[q+2]<<8|b[q+3])>>>0;const d=b.subarray(q+4,q+4+size);if(id===0x0404)parseIPTC(d,ctx);p=q+4+size+(size%2);}
+}
+function parseJPEG(b,dv,ctx){
+  let p=2;
+  while(p+4<=b.length){
+    if(b[p]!==0xFF){p++;continue;}
+    const m=b[p+1];if(m===0xFF){p++;continue;}if(m===0xD8||m===0x01||(m>=0xD0&&m<=0xD7)){p+=2;continue;}
+    if(m===0xDA||m===0xD9)break;
+    const L=dv.getUint16(p+2),s=p+4,e=p+2+L;const head=latin1(b.subarray(s,Math.min(s+32,e)));
+    if(m===0xE1&&head.startsWith("Exif\0")){ctx.fmt.push("EXIF");parseTIFF(b.subarray(0,e),s+6,ctx);}
+    else if(m===0xE1&&head.startsWith("http://ns.adobe.com/xap/1.0/\0")){ctx.xmp=(ctx.xmp||"")+utf8(b.subarray(s+29,e));}
+    else if(m===0xE0&&head.startsWith("JFIF\0"))ctx.rows.push({g:"JFIF",k:"JFIFVersion",v:b[s+5]+"."+pad(b[s+6])});
+    else if(m===0xED&&head.startsWith("Photoshop 3.0")){ctx.fmt.push("IPTC");parsePS(b.subarray(s,e),ctx);}
+    else if(m===0xE2&&head.startsWith("ICC_PROFILE")){const i=b.subarray(s+14,e);const desc=find(i,bytesOf("desc"),128);ctx.rows.push({g:"ICC",k:"ICC_Profile",ru:"Цветовой профиль",v:`есть (${i.length} байт)`});
+      const tc=(i[128]<<24|i[129]<<16|i[130]<<8|i[131])>>>0;for(let k=0;k<tc&&k<60;k++){const o=132+k*12;if(latin1(i.subarray(o,o+4))==="desc"){const off=(i[o+4]<<24|i[o+5]<<16|i[o+6]<<8|i[o+7])>>>0;const t=latin1(i.subarray(off,off+4));
+        if(t==="desc"){const n=(i[off+8]<<24|i[off+9]<<16|i[off+10]<<8|i[off+11])>>>0;ctx.rows.push({g:"ICC",k:"ProfileDescription",ru:"Название профиля",v:latin1(i.subarray(off+12,off+12+n)).replace(/\0/g,"")});}
+        else if(t==="mluc"){const n=(i[off+20]<<24|i[off+21]<<16|i[off+22]<<8|i[off+23])>>>0,so=(i[off+24]<<24|i[off+25]<<16|i[off+26]<<8|i[off+27])>>>0;ctx.rows.push({g:"ICC",k:"ProfileDescription",ru:"Название профиля",v:new TextDecoder("utf-16be").decode(i.subarray(off+so,off+so+n)).replace(/\0/g,"")});}}}}
+    else if(m===0xEB)ctx.c2pa=true;
+    else if(m===0xFE)ctx.rows.push({g:"File",k:"Comment",ru:"Комментарий",v:utf8(b.subarray(s,e))});
+    else if(m>=0xC0&&m<=0xCF&&m!==0xC4&&m!==0xC8&&m!==0xCC){ctx.rows.push({g:"File",k:"EncodingProcess",ru:"Кодирование",v:m===0xC2?"Прогрессивное":m===0xC0?"Базовое (baseline)":"0x"+m.toString(16)});
+      ctx.w=dv.getUint16(s+3);ctx.h=dv.getUint16(s+1);}
+    p=e;
+  }
+}
+
+/* ============ PNG / WebP ============ */
+async function inflate(data,kind){if(!("DecompressionStream" in window))return null;try{const s=new Blob([data]).stream().pipeThrough(new DecompressionStream(kind));return new Uint8Array(await new Response(s).arrayBuffer());}catch(e){return null;}}
+async function parsePNG(b,dv,ctx){
+  let p=8;
+  while(p+8<=b.length){const L=dv.getUint32(p),type=latin1(b.subarray(p+4,p+8)),d=b.subarray(p+8,p+8+L);
+    if(type==="IHDR"){ctx.w=dv.getUint32(p+8);ctx.h=dv.getUint32(p+12);ctx.rows.push({g:"PNG",k:"BitDepth",ru:"Глубина цвета",v:d[8]},{g:"PNG",k:"ColorType",ru:"Тип цвета",v:({0:"Оттенки серого",2:"RGB",3:"Палитра",4:"Серый + альфа",6:"RGB + альфа"})[d[9]]||d[9]});}
+    else if(type==="tEXt"||type==="zTXt"||type==="iTXt"){const z=d.indexOf(0);const key=latin1(d.subarray(0,z));let val="";
+      if(type==="tEXt")val=latin1(d.subarray(z+1));
+      else if(type==="zTXt"){const u=await inflate(d.subarray(z+2),"deflate");val=u?latin1(u):"(сжатый текст)";}
+      else{const cf=d[z+1];let q=z+3;q=d.indexOf(0,q)+1;q=d.indexOf(0,q)+1;const body=d.subarray(q);if(cf){const u=await inflate(body,"deflate");val=u?utf8(u):"(сжатый текст)";}else val=utf8(body);}
+      if(key==="XML:com.adobe.xmp")ctx.xmp=(ctx.xmp||"")+val;else ctx.rows.push({g:"PNG",k:key,ru:({Software:"Программа",Author:"Автор","Creation Time":"Время создания",Comment:"Комментарий",Description:"Описание",parameters:"Параметры генерации",prompt:"Запрос генерации",workflow:"Сценарий генерации"})[key]||"",v:val.length>3000?val.slice(0,3000)+" …":val});
+      if(/^(parameters|prompt|workflow|Dream|sd-metadata|invokeai_metadata)$/i.test(key))ctx.ai=key;}
+    else if(type==="eXIf"){ctx.fmt.push("EXIF");parseTIFF(b.subarray(0,p+8+L),p+8,ctx);}
+    else if(type==="tIME")ctx.rows.push({g:"PNG",k:"ModifyDate",ru:"Дата изменения",v:`${dv.getUint16(p+8)}:${pad(d[2])}:${pad(d[3])} ${pad(d[4])}:${pad(d[5])}:${pad(d[6])}`});
+    else if(type==="caBX")ctx.c2pa=true;
+    else if(type==="IEND")break;
+    p+=12+L;}
+}
+function parseWEBP(b,dv,ctx){
+  let p=12;
+  while(p+8<=b.length){const id=latin1(b.subarray(p,p+4)),L=dv.getUint32(p+4,true),d=b.subarray(p+8,p+8+L);
+    if(id==="EXIF"){ctx.fmt.push("EXIF");const o=latin1(d.subarray(0,6))==="Exif\0\0"?6:0;parseTIFF(b.subarray(0,p+8+L),p+8+o,ctx);}
+    else if(id==="XMP ")ctx.xmp=(ctx.xmp||"")+utf8(d);
+    else if(id==="VP8X"){ctx.w=1+(d[4]|d[5]<<8|d[6]<<16);ctx.h=1+(d[7]|d[8]<<8|d[9]<<16);}
+    else if(id==="C2PA")ctx.c2pa=true;
+    p+=8+L+(L%2);}
+}
+
+/* ============ PDF ============ */
+function pdfStr(raw){
+  let bytes=[];
+  if(raw[0]==="<"){const h=raw.slice(1,-1).replace(/\s/g,"");for(let i=0;i<h.length;i+=2)bytes.push(parseInt(h.substr(i,2).padEnd(2,"0"),16));}
+  else{const s=raw.slice(1,-1);for(let i=0;i<s.length;i++){let c=s[i];if(c!=="\\"){bytes.push(c.charCodeAt(0)&255);continue;}c=s[++i];
+    if(/[0-7]/.test(c)){let o=c;while(o.length<3&&/[0-7]/.test(s[i+1]))o+=s[++i];bytes.push(parseInt(o,8)&255);}
+    else if(c==="\r"||c==="\n"){if(c==="\r"&&s[i+1]==="\n")i++;}else bytes.push(({n:10,r:13,t:9,b:8,f:12})[c]??c.charCodeAt(0));}}
+  const u=Uint8Array.from(bytes);
+  if(u[0]===0xFE&&u[1]===0xFF)return new TextDecoder("utf-16be").decode(u.subarray(2));
+  if(u[0]===0xEF&&u[1]===0xBB&&u[2]===0xBF)return utf8(u.subarray(3));
+  return utf8(u);
+}
+function pdfDate(s){const m=/^D?:?(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?([Z+\-])?(\d{2})?'?(\d{2})?/.exec(s);if(!m)return s;
+  return `${m[1]}:${m[2]||"01"}:${m[3]||"01"} ${m[4]||"00"}:${m[5]||"00"}:${m[6]||"00"}${m[7]==="Z"?"Z":m[7]?m[7]+m[8]+":"+(m[9]||"00"):""}`;}
+function parsePDF(b,ctx){
+  const head=latin1(b.subarray(0,16));const ver=/%PDF-(\d\.\d)/.exec(head);if(ver)ctx.rows.push({g:"PDF",k:"PDFVersion",ru:"Версия PDF",v:ver[1]});
+  const txt=b.length>40e6?latin1(b.subarray(0,8e6))+latin1(b.subarray(b.length-8e6)):latin1(b);
+  for(const k of ["Title","Author","Subject","Keywords","Creator","Producer","CreationDate","ModDate"]){
+    const re=new RegExp("/"+k+"\\s*(\\((?:\\\\[\\s\\S]|[^\\\\)])*\\)|<[0-9A-Fa-f\\s]*>)","g");const vals=new Set();let m;
+    while((m=re.exec(txt))&&vals.size<5){let v=pdfStr(m[1]).trim();if(/Date$/.test(k))v=pdfDate(v);if(v)vals.add(v);}
+    if(vals.size)ctx.rows.push({g:"PDF",k,ru:DOCRU[k]||"",v:[...vals].join("\n"),multi:vals.size>1});
+  }
+  const pages=(txt.match(/\/Type\s*\/Page[^s]/g)||[]).length;if(pages)ctx.rows.push({g:"PDF",k:"PageCount",ru:"Страниц",v:pages});
+  const inc=(txt.match(/%%EOF/g)||[]).length;if(inc>1){ctx.rows.push({g:"PDF",k:"IncrementalUpdates",ru:"Сохранений поверх",v:inc-1});ctx.pdfInc=inc-1;}
+}
+
+/* ============ ZIP: DOCX / XLSX / PPTX / ODT ============ */
+async function parseZIP(b,dv,ctx){
+  let e=-1;for(let i=b.length-22;i>=Math.max(0,b.length-65557);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break;}
+  if(e<0)return false;
+  const n=dv.getUint16(e+10,true),cd=dv.getUint32(e+16,true);const files={};let p=cd;
+  for(let i=0;i<n&&p+46<=b.length;i++){if(dv.getUint32(p,true)!==0x02014b50)break;const method=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lho=dv.getUint32(p+42,true);
+    files[utf8(b.subarray(p+46,p+46+nl))]={method,cs,lho};p+=46+nl+xl+cl;}
+  async function read(name){const f=files[name];if(!f)return null;const l=f.lho;const st=l+30+dv.getUint16(l+26,true)+dv.getUint16(l+28,true);const d=b.subarray(st,st+f.cs);
+    if(f.method===0)return utf8(d);if(f.method===8){const u=await inflate(d,"deflate-raw");return u?utf8(u):null;}return null;}
+  const kind=files["word/document.xml"]?"DOCX (Word)":files["xl/workbook.xml"]?"XLSX (Excel)":files["ppt/presentation.xml"]?"PPTX (PowerPoint)":files["meta.xml"]?"OpenDocument":"ZIP-архив";
+  ctx.kind=kind;ctx.rows.push({g:"Document",k:"Container",ru:"Тип документа",v:kind},{g:"Document",k:"FilesInside",ru:"Файлов внутри",v:Object.keys(files).length});
+  if(!("DecompressionStream" in window)){ctx.note="Ваш браузер не умеет распаковывать документы. Обновите его.";return true;}
+  for(const name of ["docProps/core.xml","docProps/app.xml","meta.xml"]){
+    const x=await read(name);if(!x)continue;let doc;try{doc=new DOMParser().parseFromString(x,"application/xml");}catch(err){continue;}
+    doc.querySelectorAll("*").forEach(el=>{if(el.children.length)return;const t=el.textContent.trim();if(!t)return;const k=el.tagName;
+      if(/^(HyperlinksChanged|LinksUpToDate|ScaleCrop|SharedDoc|DocSecurity|Characters|CharactersWithSpaces|Lines|Paragraphs|HyperlinkBase)$/.test(k))return;
+      ctx.rows.push({g:name.startsWith("meta")?"OpenDocument":name.includes("core")?"Document":"Application",k,ru:DOCRU[k]||"",v:t});});
+  }
+  const authors=new Set();
+  for(const name of ["word/document.xml","word/comments.xml","word/people.xml"]){const x=await read(name);if(!x)continue;const re=/w(?:15)?:author="([^"]+)"/g;let m;while((m=re.exec(x)))authors.add(m[1].replace(/&amp;/g,"&").replace(/&quot;/g,'"'));}
+  for(const name of Object.keys(files).filter(f=>/^xl\/(comments|threadedComments\/|persons\/)/.test(f)||/^ppt\/commentAuthors\.xml$/.test(f))){const x=await read(name);if(!x)continue;
+    let m;const re=/<author>([^<]+)<\/author>|displayName="([^"]+)"|name="([^"]+)"/g;while((m=re.exec(x)))authors.add(m[1]||m[2]||m[3]);}
+  if(authors.size){ctx.rows.push({g:"Document",k:"ReviewAuthors",ru:"Авторы правок и комментариев",v:[...authors].join(", ")});ctx.reviewers=[...authors];}
+  const media=Object.keys(files).filter(f=>/\/media\/.+\.(jpe?g|png|tiff?|heic|webp)$/i.test(f));
+  if(media.length)ctx.rows.push({g:"Document",k:"EmbeddedImages",ru:"Встроенные картинки",v:media.length+" (у каждой могут быть свои EXIF)"});
+  return true;
+}
+
+/* ============ XMP ============ */
+const RDF="http://www.w3.org/1999/02/22-rdf-syntax-ns#";
+function xmpRows(str,ctx){
+  const i=str.indexOf("<x:xmpmeta"),j=str.lastIndexOf("</x:xmpmeta>");if(i<0)return;const xml=str.slice(i,j>0?j+12:undefined);ctx.xmpRaw=xml;
+  let doc;try{doc=new DOMParser().parseFromString(xml,"application/xml");}catch(e){return;}if(doc.getElementsByTagName("parsererror").length)return;
+  const liText=l=>{const t=[...l.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join("").trim();if(t)return t;
+    const parts=[...l.attributes].filter(a=>!a.name.startsWith("rdf:")&&!a.name.startsWith("xmlns")).map(a=>a.localName+"="+a.value);
+    l.querySelectorAll("*").forEach(c=>{if(!c.children.length&&c.textContent.trim())parts.push(c.localName+"="+c.textContent.trim());[...c.attributes].forEach(a=>{if(!a.name.startsWith("rdf:")&&!a.name.startsWith("xmlns"))parts.push(a.localName+"="+a.value);});});
+    return parts.join("; ");};
+  const descs=[...doc.getElementsByTagNameNS(RDF,"Description")].filter(d=>d.parentNode&&d.parentNode.localName==="RDF");
+  for(const d of descs){
+    for(const a of d.attributes){if(a.name.startsWith("xmlns")||a.name.startsWith("rdf:"))continue;ctx.rows.push({g:"XMP",k:a.name,ru:DOCRU[a.name]||"",v:a.value});}
+    for(const c of d.children){const lis=[...c.getElementsByTagNameNS(RDF,"li")];let v;
+      if(lis.length)v=lis.map(liText).filter(Boolean).join(c.tagName==="xmpMM:History"?"\n":", ");
+      else if(!c.children.length)v=c.textContent.trim();
+      else v=liText(c);
+      if(v)ctx.rows.push({g:"XMP",k:c.tagName,ru:DOCRU[c.tagName]||"",v:v.length>3000?v.slice(0,3000)+" …":v});}
+  }
+}
+
+/* ============ ГЛАВНЫЙ РАЗБОР ============ */
+function detect(b){
+  const h=latin1(b.subarray(0,16));
+  if(b[0]===0xFF&&b[1]===0xD8)return ["JPEG","image/jpeg"];
+  if(h.startsWith("\x89PNG"))return ["PNG","image/png"];
+  if(h.startsWith("RIFF")&&h.slice(8,12)==="WEBP")return ["WebP","image/webp"];
+  if(h.startsWith("GIF8"))return ["GIF","image/gif"];
+  if(h.slice(4,8)==="ftyp"){const br=h.slice(8,12);return [/avif/.test(br)?"AVIF":/hei|hev|mif1|msf1/.test(br)?"HEIC":"ISO-медиа ("+br.trim()+")",/avif/.test(br)?"image/avif":"image/heic"];}
+  if(h.startsWith("II*\0")||h.startsWith("MM\0*"))return ["TIFF / RAW","image/tiff"];
+  if(h.startsWith("%PDF"))return ["PDF","application/pdf"];
+  if(h.startsWith("PK\x03\x04"))return ["ZIP","application/zip"];
+  return ["Неизвестный",""];
+}
+async function analyze(file,isSample){
+  const out=document.getElementById("out");out.innerHTML='<p class="spin">Читаю файл…</p>';
+  const buf=await file.arrayBuffer();const b=new Uint8Array(buf);const dv=new DataView(buf);
+  const ctx={rows:[],exif:[],fmt:[],xmp:null};
+  const [type,mime]=detect(b);
+  try{
+    if(type==="JPEG")parseJPEG(b,dv,ctx);
+    else if(type==="PNG")await parsePNG(b,dv,ctx);
+    else if(type==="WebP")parseWEBP(b,dv,ctx);
+    else if(type==="TIFF / RAW"){ctx.fmt.push("EXIF");parseTIFF(b,0,ctx);}
+    else if(type==="PDF")parsePDF(b,ctx);
+    else if(type==="ZIP")await parseZIP(b,dv,ctx);
+    if(!ctx.exif.length&&type!=="PDF"&&type!=="ZIP"){const lim=Math.min(b.length,60e6);let i=find(b,bytesOf("Exif\0\0"),0,lim);
+      while(i>=0){const t=latin1(b.subarray(i+6,i+10));if(t==="II*\0"||t==="MM\0*"){ctx.fmt.push("EXIF");parseTIFF(b,i+6,ctx);break;}i=find(b,bytesOf("Exif\0\0"),i+1,lim);}}
+    if(!ctx.xmp&&type!=="ZIP"){const lim=Math.min(b.length,60e6);const i=find(b,bytesOf("<x:xmpmeta"),0,lim);if(i>=0){let j=find(b,bytesOf("</x:xmpmeta>"),i,Math.min(lim,i+4e6));ctx.xmp=utf8(b.subarray(i,j>0?j+12:Math.min(lim,i+200000)));}}
+    if(ctx.xmp)xmpRows(ctx.xmp,ctx);
+    if(!ctx.c2pa&&type!=="ZIP"&&find(b,bytesOf("c2pa"),0,Math.min(b.length,30e6))>=0)ctx.c2pa=true;
+  }catch(err){ctx.err=String(err&&err.message||err);}
+  /* EXIF → строки */
+  const exifRows=ctx.exif.map(t=>{const tab=t.g==="GPS"?GPS:t.g==="Interop"?INTEROP:MAIN;const info=tab[t.tag]||["Tag0x"+t.tag.toString(16).padStart(4,"0").toUpperCase(),""];
+    return {g:t.g==="IFD1"?"Миниатюра (IFD1)":t.g==="IFD0"?"EXIF · IFD0":t.g==="EXIF"?"EXIF · ExifIFD":t.g==="GPS"?"GPS":"EXIF · Interop",k:info[0],ru:info[1]||"",v:fmtExif(info[0],t),raw:t.v,src:t.g};});
+  const rows=[...exifRows,...ctx.rows];
+  const get=(k,src)=>rows.find(r=>r.k===k&&(!src||r.src===src));
+  /* Composite */
+  const comp=[];
+  const lat=ctx.exif.find(t=>t.g==="GPS"&&t.tag===2),lon=ctx.exif.find(t=>t.g==="GPS"&&t.tag===4);
+  let geo=null;
+  if(lat&&lon){const la=dms(lat.v),lo=dms(lon.v);if(la&&lo&&isFinite(la.dec)&&isFinite(lo.dec)&&!(la.dec===0&&lo.dec===0)){
+    const lr=(get("GPSLatitudeRef")||{}).raw,or=(get("GPSLongitudeRef")||{}).raw;geo={lat:+(la.dec*(lr==="S"?-1:1)).toFixed(6),lon:+(lo.dec*(or==="W"?-1:1)).toFixed(6)};
+    comp.push({g:"Вычислено",k:"GPSPosition",ru:"Координаты (десятичные)",v:`${geo.lat}, ${geo.lon}`});}}
+  if(!geo){const xl=rows.find(r=>r.k==="exif:GPSLatitude"),xo=rows.find(r=>r.k==="exif:GPSLongitude");
+    const px=s=>{const m=/^(\d+),([\d.]+)([NSEW])$/.exec(s||"");return m?(+m[1]+ +m[2]/60)*(/[SW]/.test(m[3])?-1:1):NaN;};
+    if(xl&&xo){const a=px(xl.v),o=px(xo.v);if(isFinite(a)&&isFinite(o)){geo={lat:+a.toFixed(6),lon:+o.toFixed(6)};comp.push({g:"Вычислено",k:"GPSPosition",ru:"Координаты из XMP",v:`${geo.lat}, ${geo.lon}`});}}}
+  const dto=get("DateTimeOriginal"),off=get("OffsetTimeOriginal")||get("OffsetTime");
+  const pdt=s=>{const m=/^(\d{4})[:\-](\d{2})[:\-](\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(s||"");return m?Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]):NaN;};
+  const fmtD=t=>{const d=new Date(t);return `${d.getUTCFullYear()}:${pad(d.getUTCMonth()+1)}:${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;};
+  let utc=null;
+  if(dto&&off&&/^[+-]\d{2}:\d{2}$/.test(off.v)){const t=pdt(dto.v);const sg=off.v[0]==="-"?-1:1;const mins=sg*(+off.v.slice(1,3)*60+ +off.v.slice(4,6));
+    if(isFinite(t)){utc=fmtD(t-mins*60000)+" UTC";comp.push({g:"Вычислено",k:"DateTimeOriginal (UTC)",ru:"Дата съёмки в UTC",v:utc});}}
+  const gd=get("GPSDateStamp"),gt=get("GPSTimeStamp");let tzGuess=null;
+  if(gd&&gt){const g=pdt(gd.v.replace(/:/g,"-").slice(0,10)+" "+gt.v);if(isFinite(g)){comp.push({g:"Вычислено",k:"GPSDateTime",ru:"Время по GPS",v:fmtD(g)+" UTC"});
+    if(dto&&!utc){const t=pdt(dto.v);if(isFinite(t)){const h=Math.round((t-g)/900000)/4;if(Math.abs(h)<=14){tzGuess=h;comp.push({g:"Вычислено",k:"TimeZoneFromGPS",ru:"Часовой пояс (по разнице с GPS)",v:`UTC${h>=0?"+":""}${h}`});}}}}}
+  const make=get("Make"),model=get("Model");let camera=null;
+  if(make||model){const mk=make?make.v:"",md=model?model.v:"";camera=md.toLowerCase().startsWith(mk.toLowerCase().split(" ")[0])?md:(mk+" "+md).trim();}
+  let W=ctx.w||(get("ExifImageWidth")||{}).raw,H=ctx.h||(get("ExifImageHeight")||{}).raw;
+  /* превью */
+  let previewURL=null;if(mime.startsWith("image/")){previewURL=URL.createObjectURL(new Blob([buf],{type:mime}));}
+  if(previewURL&&(!W||!H)){await new Promise(r=>{const im=new Image();im.onload=()=>{W=im.naturalWidth;H=im.naturalHeight;r();};im.onerror=()=>{previewURL=type==="HEIC"||type==="TIFF / RAW"?null:previewURL;r();};im.src=previewURL;});}
+  if(W&&H)comp.push({g:"Вычислено",k:"ImageSize",ru:"Размер изображения",v:`${W}×${H} (${(W*H/1e6).toFixed(1)} Мп)`});
+  let thumbURL=null;if(ctx.thumbOff&&ctx.thumbLen&&ctx.thumbOff+ctx.thumbLen<=b.length&&b[ctx.thumbOff]===0xFF&&b[ctx.thumbOff+1]===0xD8)thumbURL=URL.createObjectURL(new Blob([b.slice(ctx.thumbOff,ctx.thumbOff+ctx.thumbLen)],{type:"image/jpeg"}));
+  /* файл */
+  let sha="недоступно в этом браузере";try{const d=await crypto.subtle.digest("SHA-256",buf);sha=[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("");}catch(e){}
+  const fileRows=[{g:"Файл",k:"FileName",ru:"Имя",v:file.name},{g:"Файл",k:"FileSize",ru:"Размер",v:fmtSize(b.length)+` (${b.length.toLocaleString("ru")} байт)`},
+    {g:"Файл",k:"FileType",ru:"Формат (по содержимому)",v:ctx.kind||type},{g:"Файл",k:"MIMEType",ru:"MIME (по расширению)",v:file.type||"—"},
+    {g:"Файл",k:"FileModifyDate",ru:"Дата файла на устройстве",v:isSample?"—":new Date(file.lastModified).toLocaleString("ru")},{g:"Файл",k:"SHA-256",ru:"Хэш для фиксации",v:sha}];
+  const all=[...fileRows,...comp,...rows];
+  /* выводы */
+  const I=[];const has=k=>all.some(r=>r.k===k);const val=k=>{const r=all.find(x=>x.k===k);return r?r.v:"";};
+  const metaCount=rows.filter(r=>r.g!=="JFIF"&&r.g!=="ICC"&&r.k!=="EncodingProcess"&&r.g!=="PNG"||(r.g==="PNG"&&!/^(BitDepth|ColorType)$/.test(r.k))).length;
+  if(ctx.err)I.push(["warn","Файл прочитан не полностью",`Часть данных повреждена или в необычном формате: ${ctx.err}`]);
+  if(geo)I.push(["key","В файле есть координаты",`Снимок привязан к точке ${geo.lat}, ${geo.lon}. Проверьте место по деталям в кадре: координаты можно подделать, а у телефонов бывает погрешность в десятки метров.`]);
+  else if(mime.startsWith("image/")&&metaCount)I.push(["info","Координат нет","Геоданные не записывались или были удалены. Если вы уверены, что они были, выберите файл через «Файлы», а не через галерею: некоторые телефоны удаляют геоданные, когда отдают фото браузеру."]);
+  if(mime.startsWith("image/")&&!metaCount)I.push(["warn","Метаданных почти нет","Так бывает после загрузки в соцсеть или мессенджер, после скриншота или после очистки. Для поиска источника используйте обратный поиск изображений."]);
+  if(has("Software")||has("xmp:CreatorTool")){const s=val("Software")||val("xmp:CreatorTool");I.push([/photoshop|lightroom|gimp|snapseed|picsart|canva|affinity|capture one|darktable|pixelmator|luminar|facetune|meitu/i.test(s)?"warn":"info","Программа: "+s,/photoshop|lightroom|gimp|snapseed|picsart|canva|affinity|capture one|darktable|pixelmator|luminar|facetune|meitu/i.test(s)?"Файл сохраняли в редакторе. Это не значит, что снимок подделан, но кадр и метаданные могли измениться.":"Программа, которая записала файл. У телефонов здесь обычно версия прошивки."]);}
+  const mdate=get("ModifyDate","IFD0");if(dto&&mdate&&dto.v!==mdate.v)I.push(["warn","Даты съёмки и изменения различаются",`Снято ${dto.v}, изменено ${mdate.v}. Файл редактировали или пересохраняли позже.`]);
+  if(thumbURL)I.push(["info","Внутри есть миниатюра","Сравните её с фото ниже. Если на миниатюре другой кадр или видно больше, фото обрезали или изменили после съёмки."]);
+  const ids=["SerialNumber","LensSerialNumber","OwnerName","Artist","Copyright","By-line","XPAuthor","CopyrightNotice","ImageUniqueID"].filter(has);
+  if(ids.length)I.push(["key","Есть данные, указывающие на владельца или камеру",ids.map(k=>`${k}: ${val(k)}`).join("; ")+". Серийный номер связывает между собой все фото с одной камеры."]);
+  if(tzGuess!=null)I.push(["info","Часовой пояс по GPS",`Время камеры отличается от времени GPS на ${tzGuess>=0?"+":""}${tzGuess} ч. Скорее всего, это часовой пояс места съёмки (если часы камеры были выставлены правильно).`]);
+  if(ctx.c2pa)I.push(["warn","Есть Content Credentials (C2PA)","Это подписанная история создания файла. Такие метки ставят генераторы изображений (ChatGPT, Adobe Firefly и др.) и некоторые камеры и редакторы. Подробности можно посмотреть на contentcredentials.org/verify."]);
+  if(/trainedAlgorithmicMedia|compositeWithTrainedAlgorithmicMedia/.test(ctx.xmpRaw||""))I.push(["key","Помечено как созданное ИИ","В XMP указан DigitalSourceType = trainedAlgorithmicMedia: изображение сгенерировано нейросетью или содержит такие фрагменты."]);
+  if(ctx.ai)I.push(["key","Похоже на изображение из нейросети",`В PNG есть поле «${ctx.ai}» с параметрами генерации (Stable Diffusion, ComfyUI и подобные). Там может быть видна сама текстовая подсказка.`]);
+  const paths=all.map(r=>String(r.v)).join("\n").match(/[A-Z]:\\(?:Users|Documents and Settings)\\([^\\\n]+)|\/(?:Users|home)\/([^\/\s]+)/i);
+  if(paths)I.push(["key","Путь раскрывает имя пользователя",`В метаданных найден путь с учётной записью: «${paths[1]||paths[2]}».`]);
+  const author=val("dc:creator")||val("Author")||val("meta:initial-creator"),editor=val("cp:lastModifiedBy");
+  if(author&&(type==="ZIP"||type==="PDF"))I.push(["key","Указан автор документа",`Автор: ${author.replace(/\n/g,", затем ")}${editor&&editor!==author?`. Последним сохранял: ${editor}`:""}. Обычно это имя учётной записи в Office или ОС.`]);
+  if(val("Company"))I.push(["key","Указана организация",val("Company")]);
+  if(ctx.reviewers)I.push(["key","Авторы правок и комментариев",ctx.reviewers.join(", ").replace(/\.$/,"")+". Это имена из режима рецензирования, даже если комментарии потом скрыли."]);
+  if(ctx.pdfInc)I.push(["warn","PDF сохраняли поверх",`Версий в файле: ${ctx.pdfInc+1}. Ранние версии иногда содержат удалённый текст или прежнего автора. Если у поля несколько значений, смотрите их в таблице.`]);
+  if(type==="ZIP"&&all.some(r=>r.k==="EmbeddedImages"))I.push(["info","Внутри документа есть картинки","Распакуйте документ как ZIP (переименуйте в .zip) и проверьте картинки из папки media отдельно: у них могут остаться EXIF и координаты."]);
+  if(ctx.note)I.push(["warn","Ограничение браузера",ctx.note]);
+  if(!I.length)I.push(["good","Ничего примечательного","Явных следов автора, места или редактирования не найдено."]);
+  render({file,isSample,type,kind:ctx.kind,all,I,geo,dto,camera,previewURL,thumbURL,utc,ctx,fmts:[...new Set(ctx.fmt.concat(ctx.xmp?["XMP"]:[]))]});
+}
+
+/* ============ ОТРИСОВКА ============ */
+let LAST=null;
+function render(R){
+  LAST=R;const out=document.getElementById("out");const {all,geo}=R;const v=k=>{const r=all.find(x=>x.k===k);return r?r.v:null;};
+  const sumRows=[["Устройство",R.camera],["Объектив",v("LensModel")],["Дата съёмки",v("DateTimeOriginal")||v("CreateDate")||v("DateCreated")||v("photoshop:DateCreated")||v("xmp:CreateDate")],
+    ["В UTC",R.utc],["Координаты",geo?`${geo.lat}, ${geo.lon}`:null],["Параметры",[v("ExposureTime"),v("FNumber"),v("ISO")&&"ISO "+v("ISO"),v("FocalLength")].filter(Boolean).join(" · ")||null],
+    ["Программа",v("Software")||v("xmp:CreatorTool")||v("Application")||v("meta:generator")||v("Creator")],["PDF-движок",v("Producer")],
+    ["Автор",v("Artist")||v("By-line")||v("XPAuthor")||v("Author")||v("dc:creator")||v("meta:initial-creator")],["Последний редактор",v("cp:lastModifiedBy")],
+    ["Создан",R.type==="ZIP"||R.type==="PDF"?(v("dcterms:created")||v("meta:creation-date")||v("CreationDate")):null],["Изменён",R.type==="ZIP"||R.type==="PDF"?(v("dcterms:modified")||v("dc:date")||v("ModDate")):null],
+    ["Изображение",v("ImageSize")],["Размер файла",v("FileSize")]].filter(x=>x[1]);
+  const groups=[];all.forEach(r=>{let g=groups.find(x=>x.name===r.g);if(!g){g={name:r.g,rows:[]};groups.push(g);}g.rows.push(r);});
+  const dt=R.dto&&/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2})/.exec(R.dto.v);
+  const label=(R.kind||R.type).split(" ")[0];
+  out.innerHTML=`
+  ${R.isSample?`<div class="sample"><b>Учебный пример.</b> Это сгенерированная картинка с вымышленными метаданными. Выберите свой файл выше.</div>`:""}
+  <div class="card">
+    <div class="head">${R.previewURL?`<img class="pv" src="${R.previewURL}" alt="Превью файла">`:`<div class="pv doc">${esc(label)}</div>`}
+      <div><div class="eyebrow">${esc(R.kind||R.type)}</div><h1>${esc(R.file.name)}</h1><div class="chips">${R.fmts.map(f=>`<span class="chip">${f}</span>`).join("")}<span class="chip">${all.length} полей</span>${geo?'<span class="chip hot">GPS</span>':""}</div></div></div>
+    ${sumRows.length?`<dl class="sum">${sumRows.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>`:""}
+    ${geo?`<div class="maps"><a class="btn small" href="https://www.openstreetmap.org/?mlat=${geo.lat}&mlon=${geo.lon}#map=17/${geo.lat}/${geo.lon}" target="_blank" rel="noopener">OpenStreetMap ↗</a>
+      <a class="btn small ghost" href="https://www.google.com/maps/search/?api=1&query=${geo.lat},${geo.lon}" target="_blank" rel="noopener">Google Карты ↗</a>
+      <a class="btn small ghost" href="https://yandex.ru/maps/?pt=${geo.lon},${geo.lat}&z=17&l=map" target="_blank" rel="noopener">Яндекс Карты ↗</a>
+      ${dt?`<a class="btn small ghost" href="https://www.suncalc.org/#/${geo.lat},${geo.lon},17/${dt[1]}.${dt[2]}.${dt[3]}/${dt[4]}:${dt[5]}/1/3" target="_blank" rel="noopener">Солнце в SunCalc ↗</a>`:""}</div>`:""}
+  </div>
+  <div class="card"><div class="eyebrow">Что это значит для расследования</div><div class="ins">${R.I.map(([l,t,d])=>`<div class="in ${l}"><b>${esc(t)}</b>${esc(d)}</div>`).join("")}</div></div>
+  ${R.thumbURL?`<div class="card"><div class="eyebrow">Миниатюра внутри EXIF и сам файл</div><div class="thumbs"><figure><img src="${R.thumbURL}" alt="Встроенная миниатюра"><figcaption>Миниатюра из EXIF</figcaption></figure>${R.previewURL?`<figure><img src="${R.previewURL}" alt="Изображение"><figcaption>Файл сейчас</figcaption></figure>`:""}</div></div>`:""}
+  <div class="card">
+    <div class="row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="eyebrow" style="flex:1">Все поля</div>
+      <button class="btn small ghost" id="copy">Скопировать отчёт</button></div>
+    <input type="search" id="filter" placeholder="Фильтр: gps, date, автор…" aria-label="Фильтр полей">
+    <div id="copybox" hidden><textarea class="copy" id="copyta" readonly></textarea></div>
+    <div id="tags">${groups.map(g=>`<div class="grp"><h3>${esc(g.name)}</h3>${g.rows.map(r=>`<div class="kv" data-s="${esc((r.k+" "+(r.ru||"")+" "+r.v).toLowerCase())}"><div class="k">${esc(r.k)}${r.ru?` <i>· ${esc(r.ru)}</i>`:""}</div><div class="v">${esc(r.v)}</div></div>`).join("")}</div>`).join("")}</div>
+    ${R.ctx.xmpRaw?`<details><summary>Исходный XMP (${R.ctx.xmpRaw.length} символов)</summary><pre class="raw">${esc(R.ctx.xmpRaw.slice(0,60000))}</pre></details>`:""}
+  </div>
+  <div class="card"><div class="eyebrow">Памятка</div>
+    <p>Метаданные — подсказка, а не доказательство: их легко удалить или подделать. Подтверждайте их тем, что видно на изображении, и фиксируйте SHA-256 исходного файла.</p>
+    <p class="lede">Чтобы убрать метаданные из своих фото, сделайте скриншот или отправьте снимок через мессенджер как фото, а не как файл. На Android и iOS можно отключить геометки в настройках камеры.</p></div>`;
+  const f=document.getElementById("filter");f.oninput=()=>{const q=f.value.trim().toLowerCase();document.querySelectorAll("#tags .kv").forEach(el=>el.hidden=q&&!el.dataset.s.includes(q));
+    document.querySelectorAll("#tags .grp").forEach(g=>g.hidden=![...g.querySelectorAll(".kv")].some(k=>!k.hidden));};
+  document.getElementById("copy").onclick=()=>{
+    const txt=groups.map(g=>`---- ${g.name} ----\n`+g.rows.map(r=>`${r.k.padEnd(32)}: ${String(r.v).replace(/\n/g," | ")}`).join("\n")).join("\n");
+    const fb=()=>{const bx=document.getElementById("copybox"),ta=document.getElementById("copyta");bx.hidden=false;ta.value=txt;ta.focus();ta.select();toast("Выделите текст и скопируйте");};
+    try{navigator.clipboard.writeText(txt).then(()=>toast("Отчёт скопирован"),fb);}catch(e){fb();}
+  };
+}
+
+/* ============ ВВОД ============ */
+const inp=document.getElementById("file"),drop=document.getElementById("drop");
+inp.onchange=()=>{if(inp.files[0]){analyze(inp.files[0],false);inp.value="";}};
+["dragenter","dragover"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop",ev=>{const f=ev.dataTransfer.files[0];if(f)analyze(f,false);});
+const SAMPLE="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";
+(async()=>{const bin=atob(SAMPLE);const u=Uint8Array.from(bin,c=>c.charCodeAt(0));analyze(new File([u],"пример_spb.jpg",{type:"image/jpeg",lastModified:Date.now()}),true);})();
+</script>
