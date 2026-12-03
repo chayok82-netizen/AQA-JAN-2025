@@ -50,8 +50,8 @@ main{max-width:680px;margin:0 auto;padding-block:16px calc(var(--nav-h) + 28px +
 
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom,0px);padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px));
-  display:grid;grid-template-columns:repeat(5,1fr)}
-.nav button{background:none;border:0;height:var(--nav-h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--muted);cursor:pointer}
+  display:grid;grid-template-columns:repeat(6,1fr)}
+.nav button{background:none;border:0;height:var(--nav-h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;color:var(--muted);cursor:pointer;padding:0 2px;min-width:0}
 .nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nav button[aria-current="page"]{color:var(--accent);font-weight:600}
 
@@ -123,6 +123,14 @@ input[type=text]:focus{border-color:var(--accent);outline:none}
 .tool:last-child{border-bottom:0}
 .tool a{font-weight:600;text-decoration:none}
 .tool span{font-size:14px;color:var(--muted)}
+.checklist{display:flex;flex-direction:column;gap:8px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer;font-size:15px}
+.chk input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--accent)}
+.chk:has(input:checked){border-color:var(--ok);background:var(--ok-soft)}
+.ta{width:100%;height:120px;font-family:var(--f-mono);font-size:12px;background:var(--sunk);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+.mthumb{width:56px;height:56px;object-fit:cover;border-radius:8px;flex:none;border:1px solid var(--line)}
+.mprev{max-width:100%;max-height:260px;border-radius:10px;border:1px solid var(--line);align-self:flex-start}
+input[type=file]{font-size:14px;max-width:100%}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:calc(100% - 32px)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -138,6 +146,7 @@ input[type=text]:focus{border-color:var(--accent);outline:none}
   <button data-v="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Главная</button>
   <button data-v="lessons"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>Уроки</button>
   <button data-v="drill"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Тренировка</button>
+  <button data-v="practice"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Практика</button>
   <button data-v="cases"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>Кейсы</button>
   <button data-v="stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Прогресс</button>
 </nav>
@@ -445,12 +454,14 @@ const BADGES = [
 ["detective","Детектив","Закрыть все кейсы",s=>CASES.every(c=>s.cases[c.id]!=null)],
 ["perfect","Чистая работа","Кейс без ошибок",s=>Object.values(s.cases).some(v=>v===4)],
 ["streak3","Три дня подряд","Заниматься 3 дня подряд",s=>streak(s)>=3],
+["field","Практик","Решить 10 живых заданий",s=>Object.keys(s.prac||{}).length>=10],
+["agent","Полевой агент","Решить все живые задания",s=>PRACTICE.every(t=>(s.prac||{})[t.id])],
 ["xp500","500 XP","Набрать 500 очков",s=>s.xp>=500]
 ];
 
 /* ================= СОСТОЯНИЕ ================= */
 const KEY="osint-trainer-v1";
-const blank=()=>({xp:0,done:{},qs:{},dorks:{},cases:{},days:[],run:0,bestRun:0});
+const blank=()=>({xp:0,done:{},qs:{},dorks:{},cases:{},prac:{},pracTicks:{},days:[],run:0,bestRun:0});
 let S=blank();
 try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(blank(),JSON.parse(raw));}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
@@ -507,6 +518,7 @@ V.home=()=>{
     <h2>10 вопросов, ошибки повторяются чаще</h2>
     <div class="btns"><button class="btn" data-go="quiz">Начать</button><button class="btn ghost" data-go="dorks">Конструктор запросов</button></div>
   </div>
+  <button class="card tap" data-go="practice"><div class="eyebrow">Живая практика · ${practiceDone()} из ${PRACTICE.length}</div><h2>Задания на настоящих сайтах и уликах</h2><p class="lede">Ищите документы операторами, находите места по координатам, разбирайте фото и документы в Метаскопе. Можно добавить свои задания с фото.</p></button>
   ${caseNext?`<button class="card tap" data-go="case:${caseNext.id}"><div class="row"><span class="num">№${caseNext.n}</span><div class="grow"><div class="eyebrow">Следующее дело</div><h2>${esc(caseNext.t)}</h2></div></div><p class="lede">${esc(caseNext.brief)}</p></button>`:""}
   <div class="card"><div class="eyebrow">Правило дня</div><p>${esc(TIPS[new Date().getDate()%TIPS.length])}</p></div>
   <div class="btns"><a class="btn ghost" href="https://claude.ai/artifact/QtZoCAKYFFxkjEmFmDJdxr" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Метаскоп: метаданные файла ↗</a><button class="btn ghost" data-go="tools">Справочник инструментов</button></div>`;
@@ -526,6 +538,7 @@ V.lesson=(id)=>{
   <div class="card lesson-body">${l.b}</div>
   <div class="card"><div class="eyebrow">Проверь себя</div><h2>${qs.length} вопроса по уроку</h2>
   <div class="btns"><button class="btn" id="finish">${S.done[id]?"Пройти вопросы ещё раз":"Прочитал — к вопросам"}</button></div></div>
+  ${PRACTICE.some(t=>t.l===id)?`<button class="card tap" data-go="practice:${id}"><div class="eyebrow">Живая практика</div><h2>Задания по теме: ${PRACTICE.filter(t=>t.l===id).length}</h2><p class="lede">Попробуйте на настоящих сайтах и уликах.</p></button>`:""}
   ${nx?`<button class="btn ghost" data-go="lesson:${nx.id}">Следующий урок: ${esc(nx.t)} →</button>`:""}`;
   document.getElementById("finish").onclick=()=>{
     if(!S.done[id]){S.done[id]=true;addXP(20);}
@@ -664,6 +677,8 @@ V.stats=()=>{
     <div class="stat"><b>${streak(S)}</b><span>дней подряд</span></div>
     <div class="stat"><b>${a.p}%</b><span>точность (${a.r} из ${a.r+a.w})</span></div>
     <div class="stat"><b>${Object.keys(S.cases).length}/${CASES.length}</b><span>дел закрыто</span></div>
+    <div class="stat"><b>${practiceDone()}/${PRACTICE.length}</b><span>живых заданий</span></div>
+    <div class="stat"><b>${loadMy().length}</b><span>своих заданий</span></div>
   </div>
   <div class="card"><div class="eyebrow">По темам</div>${LESSONS.map(l=>{let r=0,w=0;Q.forEach((q,k)=>{if(q.l===l.id&&S.qs[k]){r+=S.qs[k].r;w+=S.qs[k].w;}});const p=r+w?Math.round(r*100/(r+w)):0;
     return `<div class="row"><div class="grow" style="font-size:14px">${esc(l.t)}</div><span class="tag">${r+w?p+"%":"—"}</span></div><div class="bar"><i style="width:${p}%"></i></div>`;}).join("")}</div>
@@ -674,8 +689,211 @@ V.stats=()=>{
   document.getElementById("reset-yes").onclick=()=>{S=blank();save();renderXP();toast("Прогресс сброшен");V.stats();};
 };
 
+/* ================= ПРАКТИКА ================= */
+const MS="https://claude.ai/artifact/QtZoCAKYFFxkjEmFmDJdxr";
+function sunAz(lat,lon,t){const r=Math.PI/180,d=(t-Date.UTC(2000,0,1,12))/864e5;const g=(357.529+0.98560028*d)%360,q=(280.459+0.98564736*d)%360;const L=q+1.915*Math.sin(g*r)+0.02*Math.sin(2*g*r),e=23.439-3.6e-7*d;
+  const RA=Math.atan2(Math.cos(e*r)*Math.sin(L*r),Math.cos(L*r))/r,dec=Math.asin(Math.sin(e*r)*Math.sin(L*r))/r;const GMST=(18.697374558+24.06570982441908*d)%24;const H=((GMST*15+lon-RA)%360+540)%360-180;
+  return Math.atan2(Math.sin(H*r),Math.cos(H*r)*Math.sin(lat*r)-Math.tan(dec*r)*Math.cos(lat*r))/r+180;}
+const SUN_SPB=Math.round(sunAz(59.9386,30.3141,Date.UTC(2026,5,22,12)));
+const PRACTICE=[
+{id:"in1",l:"intro",t:"Соберите цикл разведки",brief:"Вас попросили проверить интернет-магазин, о котором пишут жалобы. Этапы работы перепутаны:<br><b>1</b> Анализ · <b>2</b> Сбор · <b>3</b> Отчёт · <b>4</b> Постановка задачи · <b>5</b> Обработка",
+ q:"Введите номера этапов в правильном порядке (например, 12345)",type:"exact",a:["42513"],ex:"42513",hint:"Всё начинается с вопроса, а заканчивается выводами для заказчика.",sol:"Задача → сбор → обработка → анализ → отчёт."},
+{id:"in2",l:"intro",t:"Найдите настоящее расследование",brief:"Лучший способ понять OSINT — посмотреть, как работают профессионалы. Откройте раздел руководств Bellingcat и выберите любой разбор.",tools:[["Bellingcat: руководства","https://www.bellingcat.com/category/resources/how-tos/"]],
+ q:"Вставьте ссылку на статью Bellingcat, которую вы прочитали",type:"re",re:/bellingcat\.com\/.+/i,ex:"https://www.bellingcat.com/resources/how-tos/…",hint:"Ссылка должна вести на сайт bellingcat.com.",sol:"Обратите внимание, как авторы показывают каждый шаг и ссылаются на источники. Так же стоит писать и ваш отчёт."},
+{id:"et1",l:"ethics",t:"Аудит своего цифрового следа",brief:"Проверьте, что о вас можно узнать из открытых источников. Это законно и полезно: так вы увидите, как работает OSINT, и закроете лишнее. Результаты никуда не отправляются, отмечайте пункты для себя.",
+ tools:[["WhatsMyName","https://whatsmyname.app/"],["Have I Been Pwned","https://haveibeenpwned.com/"],["Google Lens","https://lens.google.com/"]],type:"self",
+ items:["Поискал своё имя и фамилию в кавычках в Google и Яндексе","Проверил свой основной ник на WhatsMyName","Проверил свою почту на Have I Been Pwned","Нашёл через обратный поиск, где опубликованы мои фото","Закрыл или удалил то, что не хочу показывать"],sol:"Повторяйте аудит раз в полгода. Если почта есть в утечках, смените пароли и включите двухфакторную защиту."},
+{id:"d1",l:"dorks",t:"PDF на сайте Банка России",brief:"Найдите любой PDF-документ на сайте cbr.ru с помощью операторов поиска.",tools:[["Google","https://www.google.com/search?q=site%3Acbr.ru"],["Яндекс","https://yandex.ru/search/?text=site%3Acbr.ru"]],
+ q:"Вставьте ссылку на найденный PDF",type:"re",re:/^https?:\/\/([\w-]+\.)*cbr\.ru\/\S*\.pdf/i,ex:"https://www.cbr.ru/Content/Document/File/…pdf",hint:"Запрос: site:cbr.ru filetype:pdf. В Яндексе: site:cbr.ru mime:pdf",sol:"Комбинация site: и filetype: — основа поиска документов организации."},
+{id:"d2",l:"dorks",t:"Таблица Росстата",brief:"Найдите таблицу Excel на сайте rosstat.gov.ru.",tools:[["Google","https://www.google.com/search?q=site%3Arosstat.gov.ru"]],
+ q:"Вставьте ссылку на файл .xls или .xlsx",type:"re",re:/^https?:\/\/([\w-]+\.)*rosstat\.gov\.ru\/\S*\.xlsx?(\?|$|#)/i,ex:"https://rosstat.gov.ru/storage/mediabank/…xlsx",hint:"site:rosstat.gov.ru filetype:xlsx",sol:"Так же ищут прайсы, списки и отчёты: filetype:xlsx, filetype:docx, filetype:pptx."},
+{id:"d3",l:"dorks",t:"Поддомены mos.ru",brief:"У крупных сайтов десятки поддоменов. Найдите страницу на любом поддомене mos.ru, кроме www.",tools:[["Google","https://www.google.com/search?q=site%3A*.mos.ru+-site%3Awww.mos.ru"]],
+ q:"Вставьте ссылку на страницу поддомена",type:"re",re:/^https?:\/\/(?!www\.)([\w-]+\.)+mos\.ru(\/|$)/i,ex:"https://data.mos.ru/",hint:"site:*.mos.ru -site:www.mos.ru",sol:"Звёздочка в site: и исключение через минус помогают быстро составить карту сайтов организации."},
+{id:"d4",l:"dorks",t:"Годовые отчёты",brief:"Найдите PDF с точной фразой «годовой отчёт» на любом сайте в зоне .ru, кроме sberbank.ru.",
+ q:"Вставьте ссылку на PDF",type:"re",re:/^https?:\/\/(?![^\/]*sberbank\.ru)[^\/]+\.ru\/\S*\.pdf/i,ex:"https://example.ru/docs/report-2024.pdf",hint:"\"годовой отчёт\" filetype:pdf site:ru -site:sberbank.ru",sol:"Вы объединили четыре оператора: фразу, тип файла, зону домена и исключение."},
+{id:"u1",l:"users",t:"Ник создателя Linux",brief:"Найдите аккаунт GitHub человека, создавшего ядро Linux.",tools:[["GitHub","https://github.com/search?type=users&q=linus"]],
+ q:"Какой у него ник на GitHub?",type:"exact",a:["torvalds"],ex:"torvalds",hint:"Фамилия создателя Linux — Торвальдс.",sol:"github.com/torvalds. Ник часто совпадает с фамилией: это первое, что стоит проверить."},
+{id:"u2",l:"users",t:"Профиль octocat",brief:"Откройте профиль талисмана GitHub — пользователя octocat — и изучите публичные поля.",tools:[["github.com/octocat","https://github.com/octocat"]],
+ q:"Какой город указан в профиле?",type:"any",a:["san francisco","сан-франциско","сан франциско"],ex:"San Francisco",hint:"Город указан под аватаром.",sol:"Город, компания, сайт и почта в профиле — частые опорные точки для дальнейшего поиска."},
+{id:"u3",l:"users",t:"Где ещё есть torvalds",brief:"Проверьте ник torvalds на WhatsMyName и найдите аккаунт на другом сайте.",tools:[["WhatsMyName","https://whatsmyname.app/?q=torvalds"]],
+ q:"Вставьте ссылку на профиль torvalds на любом сайте, кроме GitHub",type:"re",re:/^https?:\/\/(?![^\/]*github\.com)\S*torvalds/i,ex:"https://www.reddit.com/user/torvalds",hint:"Дождитесь окончания проверки и откройте любой найденный профиль.",sol:"Помните: одинаковый ник ещё не означает одного человека. Ищите подтверждения."},
+{id:"i1",l:"images",ev:"e1",t:"Фото дворца: камера",brief:"Откройте улику E1 в Метаскопе и изучите метаданные снимка.",
+ q:"Какой моделью камеры сделан снимок?",type:"any",a:["5d mark iv","5d mk iv","5dmkiv","5d4"],ex:"Canon EOS 5D Mark IV",hint:"Поле Model в группе IFD0.",sol:"Модель и серийный номер помогают связать снимки одного автора."},
+{id:"i2",l:"images",ev:"e1",t:"Фото дворца: где снято",brief:"В улике E1 есть GPS-координаты. Откройте их на карте прямо из Метаскопа.",
+ q:"Какое здание находится в точке съёмки?",type:"any",a:["эрмитаж","зимний дворец","hermitage","winter palace"],ex:"Зимний дворец (Эрмитаж)",hint:"Нажмите кнопку «Яндекс Карты» или «Google Карты» в Метаскопе.",sol:"Координаты 59.9405, 30.314 — Зимний дворец в Санкт-Петербурге."},
+{id:"i3",l:"images",ev:"e2",t:"Что обрезали",brief:"Фото улицы E2 обрезали в редакторе, но внутри файла осталась миниатюра исходного кадра.",
+ q:"Что написано на вывеске, которой нет на обрезанном фото?",type:"any",a:["лиса"],ex:"КАФЕ ЛИСА",hint:"В Метаскопе есть блок «Миниатюра внутри EXIF». Сравните две картинки.",sol:"Редакторы часто не обновляют миниатюру. Так находили лица и детали, которые авторы пытались скрыть."},
+{id:"i4",l:"images",ev:"e5",t:"Картинка из нейросети",brief:"Картинка с маяком E5 похожа на рисунок. Проверьте, кто её сделал.",
+ q:"Что изображено по текстовому запросу генерации? Ответьте одним словом по-английски или по-русски",type:"any",a:["lighthouse","маяк"],ex:"lighthouse (маяк)",hint:"Поле parameters в группе PNG.",sol:"Stable Diffusion записывает запрос, модель и seed прямо в PNG. Соцсети эти поля удаляют, так что ищите оригинальный файл."},
+{id:"i5",l:"images",t:"Обратный поиск вживую",brief:"Сфотографируйте любую вывеску, памятник или здание рядом с вами (или возьмите своё фото из поездки). Найдите его через Google Lens и Яндекс Картинки и сравните результаты.",
+ tools:[["Google Lens","https://lens.google.com/"],["Яндекс Картинки","https://yandex.ru/images/"],["TinEye","https://tineye.com/"]],type:"self",
+ items:["Нашёл объект через Google Lens","Нашёл объект через Яндекс Картинки","Попробовал обрезать фото до главного объекта","Нашёл точное место на карте"],sol:"Разные поисковики сильны в разном. Обрезка до одного объекта почти всегда улучшает результат."},
+{id:"g1",l:"geo",t:"Что в этой точке? №1",brief:"Координаты: <span class=\"mono\">48.85837, 2.29448</span>. Вставьте их в поиск любой карты.",tools:[["Google Карты","https://www.google.com/maps"],["Яндекс Карты","https://yandex.ru/maps/"]],
+ q:"Какой объект находится в этой точке?",type:"any",a:["эйфел","eiffel"],ex:"Эйфелева башня",hint:"Это Париж.",sol:"Координаты в формате «широта, долгота» понимают все карты."},
+{id:"g2",l:"geo",t:"Что в этой точке? №2",brief:"Координаты: <span class=\"mono\">55.75254, 37.62307</span>.",tools:[["Яндекс Карты","https://yandex.ru/maps/"]],
+ q:"Какое здание находится в этой точке?",type:"any",a:["василия блаженного","покровский","покрова"],ex:"Собор Василия Блаженного",hint:"Это Красная площадь, южная сторона.",sol:"Собор Покрова Пресвятой Богородицы на Рву, он же храм Василия Блаженного."},
+{id:"g3",l:"geo",t:"Найдите координаты",brief:"Обратная задача: найдите на карте главное здание МГУ на Воробьёвых горах и скопируйте его координаты. В Google Картах — долгое нажатие на точку, в Яндекс Картах — нажатие на точку и «Что здесь?».",tools:[["Google Карты","https://www.google.com/maps"],["Яндекс Карты","https://yandex.ru/maps/"]],
+ q:"Введите координаты: широта, долгота (точность ±0,01°)",type:"coords",lat:55.7033,lon:37.5302,tol:0.01,ex:"55.7033, 37.5302",hint:"Широта около 55,7, долгота около 37,5.",sol:"Главное здание МГУ: 55.7033, 37.5302."},
+{id:"g4",l:"geo",t:"Солнце над Петербургом",brief:"Фото сделано в Санкт-Петербурге (Дворцовая площадь) 22 июня 2026 года в 15:00 по местному времени (UTC+3). Узнайте в SunCalc, с какой стороны светило солнце. Так проверяют, совпадают ли тени на фото с заявленным временем.",tools:[["SunCalc","https://www.suncalc.org/#/59.9386,30.3141,17/2026.06.22/15:00/1/3"]],
+ q:"Азимут солнца в градусах (±7°)",type:"num",v:SUN_SPB,tol:7,ex:SUN_SPB+"°",hint:"В SunCalc азимут показан в строке Azimuth (жёлтая линия на карте).",sol:`Азимут около ${SUN_SPB}°: солнце на юго-западе, тени падают на северо-восток.`},
+{id:"dm1",l:"domains",t:"Возраст Википедии",brief:"Проверьте через WHOIS или RDAP дату регистрации домена wikipedia.org.",tools:[["ICANN Lookup","https://lookup.icann.org/"],["who.is","https://who.is/whois/wikipedia.org"]],
+ q:"В каком году зарегистрирован домен?",type:"exact",a:["2001"],ex:"2001",hint:"Поле Creation Date или Registered On.",sol:"Домен зарегистрирован 13 января 2001 года — в год запуска Википедии."},
+{id:"dm2",l:"domains",t:"Поддомены из сертификатов",brief:"Найдите в журналах Certificate Transparency любой поддомен yandex.ru.",tools:[["crt.sh: yandex.ru","https://crt.sh/?q=yandex.ru"]],
+ q:"Введите любой поддомен yandex.ru, кроме www (например, что-то.yandex.ru)",type:"fn",fn:v=>{const h=v.trim().toLowerCase().replace(/^https?:\/\//,"").replace(/^\*\./,"").replace(/\/.*$/,"");return /^([a-z0-9-]+\.)+yandex\.ru$/.test(h)&&h!=="www.yandex.ru";},ex:"mail.yandex.ru",hint:"Страница crt.sh может грузиться долго. Смотрите колонку Common Name.",sol:"crt.sh раскрывает имена серверов, о которых не пишут на сайте. Изучайте их только пассивно."},
+{id:"dm3",l:"domains",t:"Яндекс в прошлом",brief:"Найдите в Wayback Machine снимок главной страницы yandex.ru, сделанный до 2005 года.",tools:[["Wayback: yandex.ru","https://web.archive.org/web/2000*/yandex.ru"]],
+ q:"Вставьте ссылку на снимок",type:"re",re:/web\.archive\.org\/web\/(199\d|200[0-4])\d*\S*yandex\.ru/i,ex:"https://web.archive.org/web/2001…/http://www.yandex.ru/",hint:"Выберите год на шкале и нажмите на дату в календаре.",sol:"Архивы показывают прежних владельцев, контакты и тексты, которые потом удалили."},
+{id:"dm4",l:"domains",t:"Почтовый сервер Gmail",brief:"Посмотрите MX-записи домена gmail.com: они показывают, кто принимает почту.",tools:[["Google Dig: MX","https://toolbox.googleapps.com/apps/dig/#MX/gmail.com"],["DNSDumpster","https://dnsdumpster.com/"]],
+ q:"Введите любой из MX-серверов",type:"any",a:["google.com"],ex:"gmail-smtp-in.l.google.com",hint:"Ответ заканчивается на google.com.",sol:"По MX видно, на каком сервисе почта компании: Google, Яндекс, Microsoft или свой сервер."},
+{id:"v1",l:"verify",t:"Сохраните доказательство",brief:"Сохраните в архив любую публичную страницу, например свежую новость. Это главная привычка расследователя.",tools:[["Wayback: Save Page Now","https://web.archive.org/save"],["archive.today","https://archive.ph/"]],
+ q:"Вставьте ссылку на архивную копию",type:"re",re:/(web\.archive\.org\/web\/\d{8,}|archive\.(ph|today|is|li|md|vn)\/\w{4,})/i,ex:"https://archive.ph/AbCd1",hint:"После сохранения скопируйте адрес страницы с копией.",sol:"У архивной копии есть дата и независимый хранитель, поэтому ей доверяют больше, чем скриншоту."},
+{id:"v2",l:"verify",ev:"e6",t:"«Сегодняшнее» наводнение",brief:"В канале пишут: «Вчера затопило Москву!» и прикладывают фото E6. Проверьте метаданные и координаты.",
+ q:"В каком году и в каком городе на самом деле сделан снимок?",type:"all",g:[["2019"],["новосибирск","novosibirsk"]],ex:"2019, Новосибирск",hint:"Дата — в DateTimeOriginal, город — по координатам на карте.",sol:"Снимок сделан 18 мая 2019 года в Новосибирске. Подпись в канале ложная."},
+{id:"v3",l:"verify",ev:"e6",t:"Зафиксируйте хэш",brief:"Для отчёта нужно доказать, что файл E6 не меняли после получения. Посчитайте его SHA-256 в Метаскопе.",
+ q:"Введите первые 8 символов SHA-256",type:"fn",fn:v=>v.trim().toLowerCase().startsWith("3cd1b3ef"),ex:"3cd1b3ef",hint:"Группа «Файл», поле SHA-256.",sol:"Любое изменение файла, даже одного байта, полностью меняет хэш."},
+{id:"v4",l:"verify",ev:"e4",t:"Прежний автор листовки",brief:"Листовку E4 подписали «Marketing», но PDF сохраняли поверх старой версии.",
+ q:"Кто был автором первой версии? Укажите фамилию",type:"any",a:["sokolov","соколов"],ex:"Ivan Sokolov",hint:"В Метаскопе у поля Author два значения.",sol:"Инкрементальные сохранения PDF хранят прежние версии полей. Так находили настоящих авторов анонимных документов."},
+{id:"c1",l:"contacts",ev:"e3",t:"Кто готовил прайс",brief:"Прайс-лист E3 со «скидкой 80%» прислал подозрительный магазин. Выясните, кто над ним работал.",
+ q:"Укажите фамилии автора документа и человека, который поменял скидку",type:"all",g:[["смирнов"],["петров"]],ex:"Смирнова, Петров",hint:"Поля dc:creator и «Авторы правок и комментариев».",sol:"Автор — Анна Смирнова, скидку с 5% на 80% исправил Дмитрий Петров (режим правок)."},
+{id:"c2",l:"contacts",ev:"e3",t:"Почта автора",brief:"По открытым письмам известно, что в компании адреса вида <span class=\"mono\">и.фамилия@nordlake.example</span> латиницей (например, d.petrov@nordlake.example). В улике E3 есть имя пользователя Windows автора.",
+ q:"Составьте вероятный email автора документа",type:"any",a:["a.smirnova@nordlake.example"],ex:"a.smirnova@nordlake.example",hint:"Посмотрите путь в поле Template: там видно имя учётной записи.",sol:"Путь C:\\Users\\asmirnova подтверждает транслитерацию фамилии. Формат корпоративной почты — частая находка OSINT."},
+{id:"c3",l:"contacts",t:"Телефонные коды",brief:"Вам прислали номер <span class=\"mono\">+7 843 ***-**-**</span>. Код города подсказывает регион.",tools:[["Поиск","https://www.google.com/search?q=%D0%BA%D0%BE%D0%B4+843"]],
+ q:"Какому городу принадлежит код 843?",type:"any",a:["казань","kazan"],ex:"Казань",hint:"Это столица Татарстана.",sol:"Код 843 — Казань. Код страны тоже подсказка: +375 — Беларусь, +998 — Узбекистан."},
+{id:"c4",l:"contacts",t:"Ваша почта в утечках",brief:"Проверьте свою почту на Have I Been Pwned. Сервис показывает только названия утечек, без паролей.",tools:[["Have I Been Pwned","https://haveibeenpwned.com/"]],type:"self",
+ items:["Проверил основную почту","Посмотрел, какие данные утекли в каждой утечке","Сменил пароли там, где они могли повторяться","Включил двухфакторную защиту в почте"],sol:"Так же расследователи проверяют почту компании, чтобы оценить риски."}
+];
+const norm=s=>String(s).toLowerCase().replace(/ё/g,"е").replace(/[«»"“”'`]/g,"").replace(/\s+/g," ").trim();
+function checkTask(t,v){
+  const n=norm(v);if(!n)return false;
+  switch(t.type){
+    case "exact":return t.a.some(x=>n.replace(/\s/g,"")===norm(x).replace(/\s/g,""));
+    case "any":return t.a.some(x=>n.includes(norm(x)));
+    case "all":return t.g.every(gr=>gr.some(x=>n.includes(norm(x))));
+    case "re":return t.re.test(v.trim());
+    case "num":{const x=parseFloat(v.replace(",","."));return isFinite(x)&&Math.abs(x-t.v)<=t.tol;}
+    case "coords":{const m=v.replace(/(\d),(\d)/g,"$1.$2").match(/-?\d+(\.\d+)?/g);if(!m||m.length<2)return false;return Math.abs(+m[0]-t.lat)<=t.tol&&Math.abs(+m[1]-t.lon)<=t.tol;}
+    case "fn":return t.fn(v);
+  }
+  return false;
+}
+const practiceDone=()=>PRACTICE.filter(t=>S.prac[t.id]).length;
+let pracTopic="all";
+V.practice=(topic)=>{
+  if(topic)pracTopic=topic;
+  const my=loadMy();
+  const list=pracTopic==="my"?[]:PRACTICE.filter(t=>pracTopic==="all"||t.l===pracTopic);
+  app.innerHTML=`<div><div class="eyebrow">${practiceDone()} из ${PRACTICE.length} решено</div><h1>Практика</h1></div>
+  <p class="lede">Живые задания: ищете на настоящих сайтах, разбираете улики в Метаскопе и вводите ответ. Тренажёр проверит сам.</p>
+  <div class="seg"><button data-pt="all" aria-pressed="${pracTopic==="all"}">Все</button>${LESSONS.map(l=>{const n=PRACTICE.filter(t=>t.l===l.id).length;return n?`<button data-pt="${l.id}" aria-pressed="${pracTopic===l.id}">${esc(l.t)}</button>`:"";}).join("")}<button data-pt="my" aria-pressed="${pracTopic==="my"}">Мои задания (${my.length})</button></div>
+  ${pracTopic==="my"?myListHTML(my):`<div class="list">${list.map(t=>`<button class="card tap" data-go="task:${t.id}"><div class="row"><div class="grow"><div class="eyebrow">${esc(LESSONS.find(l=>l.id===t.l).t)}${t.ev?" · улика "+t.ev.toUpperCase():t.type==="self"?" · самопроверка":" · в интернете"}</div><h2>${esc(t.t)}</h2></div>${S.prac[t.id]?'<span class="tag done">решено</span>':'<span class="tag">+25 XP</span>'}</div></button>`).join("")}</div>`}`;
+  app.querySelectorAll("[data-pt]").forEach(b=>b.onclick=()=>{V.practice(b.dataset.pt);});
+  if(pracTopic==="my")bindMyList();
+};
+function taskLinks(t){
+  const links=(t.tools||[]).map(([n,u])=>`<a class="btn small ghost" href="${u}" target="_blank" rel="noopener">${esc(n)} ↗</a>`);
+  if(t.ev)links.unshift(`<a class="btn small" href="${MS}#${t.ev}" target="_blank" rel="noopener">Открыть улику ${t.ev.toUpperCase()} в Метаскопе ↗</a>`);
+  return links.length?`<div class="btns">${links.join("")}</div>`:"";
+}
+V.task=(id)=>{
+  const t=PRACTICE.find(x=>x.id===id);if(!t)return V.practice();
+  const same=PRACTICE.filter(x=>x.l===t.l),i=PRACTICE.indexOf(t),nx=PRACTICE.slice(i+1).find(x=>!S.prac[x.id])||PRACTICE[i+1];
+  const lt=LESSONS.find(l=>l.id===t.l);const done=!!S.prac[t.id];
+  const ticks=(S.pracTicks||{})[t.id]||[];
+  app.innerHTML=`<button class="btn ghost small" data-go="practice" style="align-self:flex-start">← Все задания</button>
+  <div><div class="eyebrow">${esc(lt.t)} · ${same.indexOf(t)+1} из ${same.length}</div><h1>${esc(t.t)}</h1></div>
+  <div class="card"><p>${t.brief}</p>${taskLinks(t)}${t.ev?`<p class="lede" style="font-size:14px">Улика откроется в Метаскопе. Найдите ответ и вернитесь сюда.</p>`:""}</div>
+  <div class="card">
+  ${t.type==="self"?`<div class="eyebrow">Отметьте, что сделали</div><div class="checklist">${t.items.map((it,k)=>`<label class="chk"><input type="checkbox" id="tk-${t.id}-${k}" data-k="${k}" ${ticks.includes(k)||done?"checked":""}> <span>${esc(it)}</span></label>`).join("")}</div>`:
+  `<label class="eyebrow" for="ans">Ответ</label><h2>${esc(t.q)}</h2><input type="text" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ваш ответ">
+  <div class="btns"><button class="btn" id="chk">Проверить</button><button class="btn ghost" id="hint">Подсказка</button></div>`}
+  <div id="res"></div></div>
+  <div class="btns">${!done&&t.type!=="self"?`<button class="btn ghost" id="giveup">Показать ответ</button>`:""}${nx?`<button class="btn ghost" data-go="task:${nx.id}">Следующее задание →</button>`:""}</div>`;
+  const res=document.getElementById("res");
+  const win=(first)=>{res.innerHTML=`<div class="explain"><b class="ok">${first?"Верно! +25 XP.":"Решено."}</b> ${esc(t.sol)}</div>`;};
+  if(done)win(false);
+  if(t.type==="self"){
+    app.querySelectorAll(".chk input").forEach(c=>c.onchange=()=>{const k=+c.dataset.k;S.pracTicks=S.pracTicks||{};let a=S.pracTicks[t.id]||[];a=c.checked?[...new Set([...a,k])]:a.filter(x=>x!==k);S.pracTicks[t.id]=a;
+      if(a.length===t.items.length&&!S.prac[t.id]){S.prac[t.id]=true;addXP(25);win(true);}else save();});
+    return;
+  }
+  const inp=document.getElementById("ans");
+  const go=()=>{const v=inp.value;if(!v.trim()){res.innerHTML='<p class="lede">Введите ответ.</p>';return;}
+    if(checkTask(t,v)){if(!S.prac[t.id]){S.prac[t.id]=true;addXP(25);win(true);}else win(false);}
+    else res.innerHTML=`<div class="explain"><b class="bad">Пока не то.</b> Проверьте написание или откройте подсказку.</div>`;};
+  document.getElementById("chk").onclick=go;inp.addEventListener("keydown",e=>{if(e.key==="Enter")go();});
+  document.getElementById("hint").onclick=()=>{res.innerHTML=`<div class="explain"><b>Подсказка.</b> ${esc(t.hint)}</div>`;};
+  const gu=document.getElementById("giveup");if(gu)gu.onclick=()=>{res.innerHTML=`<div class="explain"><b>Ответ:</b> <span class="mono">${esc(t.ex)}</span><br>${esc(t.sol)}<br><span class="lede">Задание не засчитано. Попробуйте ввести ответ сами.</span></div>`;};
+};
+
+/* ---- Мои задания ---- */
+const MYKEY=KEY+"-my";
+function loadMy(){try{return JSON.parse(localStorage.getItem(MYKEY)||"[]");}catch(e){return [];}}
+function saveMy(a){try{localStorage.setItem(MYKEY,JSON.stringify(a));return true;}catch(e){return false;}}
+function myListHTML(my){
+  return `<div class="card"><h2>Свои задания с фото</h2><p class="lede">Добавьте фото и вопрос: например, «где это снято?». Задание сможет решать любой, кому вы передадите код задания. Решайте задания друзей или готовьте их для себя.</p>
+  <div class="btns"><button class="btn" data-go="mynew">Добавить задание</button><button class="btn ghost" id="imp-open">Импорт</button>${my.length?`<button class="btn ghost" id="exp">Экспорт всех</button>`:""}</div>
+  <div id="impbox" hidden><label class="eyebrow" for="imp-ta">Вставьте код заданий</label><textarea id="imp-ta" class="ta" placeholder='[{"q":"…"}]'></textarea><div class="btns"><button class="btn" id="imp-go">Добавить</button></div></div>
+  <div id="expbox" hidden><label class="eyebrow" for="exp-ta">Код заданий: скопируйте и отправьте</label><textarea id="exp-ta" class="ta" readonly></textarea></div><div id="myres"></div></div>
+  ${my.length?`<div class="list">${my.map(m=>`<button class="card tap" data-go="mytask:${m.id}"><div class="row">${m.img?`<img class="mthumb" src="${m.img}" alt="">`:""}<div class="grow"><h2>${esc(m.q)}</h2></div>${m.solved?'<span class="tag done">решено</span>':'<span class="tag">не решено</span>'}</div></button>`).join("")}</div>`:`<div class="card"><p class="lede">Пока заданий нет. Пример: фото улицы из поездки, вопрос «В каком городе это снято?», ответы «Казань, Kazan».</p></div>`}`;
+}
+function bindMyList(){
+  const r=document.getElementById("myres");
+  document.getElementById("imp-open").onclick=()=>{document.getElementById("impbox").hidden=false;};
+  document.getElementById("imp-go").onclick=()=>{try{let a=JSON.parse(document.getElementById("imp-ta").value);if(!Array.isArray(a))a=[a];
+    const ok=a.filter(x=>x&&typeof x.q==="string"&&Array.isArray(x.a)).map(x=>({id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),q:x.q.slice(0,500),a:x.a.slice(0,20).map(String),hint:String(x.hint||"").slice(0,500),sol:String(x.sol||"").slice(0,1000),img:/^data:image\/(jpeg|png|webp);base64,/.test(x.img||"")?x.img:""}));
+    if(!ok.length){r.innerHTML='<p class="lede">В коде нет заданий. Проверьте, что скопировали его целиком.</p>';return;}
+    if(saveMy([...loadMy(),...ok])){toast("Добавлено заданий: "+ok.length);V.practice("my");}else r.innerHTML='<p class="lede">Не хватает места в памяти. Удалите старые задания.</p>';}
+    catch(e){r.innerHTML='<p class="lede">Код не распознан. Скопируйте его целиком, от [ до ].</p>';}};
+  const ex=document.getElementById("exp");if(ex)ex.onclick=()=>{const txt=JSON.stringify(loadMy().map(({q,a,hint,sol,img})=>({q,a,hint,sol,img})));
+    const box=document.getElementById("expbox"),ta=document.getElementById("exp-ta");box.hidden=false;ta.value=txt;
+    try{navigator.clipboard.writeText(txt).then(()=>toast("Код скопирован"),()=>{ta.focus();ta.select();});}catch(e){ta.focus();ta.select();}};
+}
+V.mynew=()=>{
+  app.innerHTML=`<button class="btn ghost small" data-go="practice:my" style="align-self:flex-start">← Мои задания</button>
+  <div><div class="eyebrow">Новое задание</div><h1>Добавить задание</h1></div>
+  <div class="card">
+    <label class="eyebrow" for="m-img">Фото (необязательно)</label>
+    <input type="file" id="m-img" accept="image/*">
+    <img id="m-pv" class="mprev" alt="Превью" hidden>
+    <label class="eyebrow" for="m-q">Вопрос</label><input type="text" id="m-q" placeholder="Где сделано это фото?">
+    <label class="eyebrow" for="m-a">Правильные ответы через запятую</label><input type="text" id="m-a" placeholder="Казань, Kazan">
+    <label class="eyebrow" for="m-h">Подсказка (необязательно)</label><input type="text" id="m-h" placeholder="Обратите внимание на вывеску">
+    <label class="eyebrow" for="m-s">Объяснение после решения (необязательно)</label><input type="text" id="m-s" placeholder="Это улица Баумана, видна вывеска…">
+    <p class="lede" style="font-size:14px">Ответ засчитывается, если он содержит любой из вариантов. Регистр и буква ё не важны. Фото уменьшается и хранится только на этом устройстве. Метаданные фото при этом удаляются.</p>
+    <div class="btns"><button class="btn" id="m-save">Сохранить</button></div><div id="m-res"></div>
+  </div>`;
+  let img="";
+  document.getElementById("m-img").onchange=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);const im=new Image();
+    im.onload=()=>{const k=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+      c.getContext("2d").drawImage(im,0,0,c.width,c.height);img=c.toDataURL("image/jpeg",0.8);const pv=document.getElementById("m-pv");pv.src=img;pv.hidden=false;URL.revokeObjectURL(url);};
+    im.onerror=()=>{document.getElementById("m-res").innerHTML='<p class="lede">Этот формат фото не открывается. Попробуйте JPEG или PNG.</p>';};im.src=url;};
+  document.getElementById("m-save").onclick=()=>{const q=document.getElementById("m-q").value.trim(),a=document.getElementById("m-a").value.split(",").map(s=>s.trim()).filter(Boolean);
+    const r=document.getElementById("m-res");if(!q||!a.length){r.innerHTML='<p class="lede">Заполните вопрос и хотя бы один ответ.</p>';return;}
+    const m={id:"m"+Date.now().toString(36),q,a,hint:document.getElementById("m-h").value.trim(),sol:document.getElementById("m-s").value.trim(),img};
+    if(saveMy([...loadMy(),m])){toast("Задание сохранено");go("mytask:"+m.id);}else r.innerHTML='<p class="lede">Не хватает места в памяти. Удалите старые задания или выберите фото поменьше.</p>';};
+};
+V.mytask=(id)=>{
+  const my=loadMy(),m=my.find(x=>x.id===id);if(!m)return V.practice("my");
+  app.innerHTML=`<button class="btn ghost small" data-go="practice:my" style="align-self:flex-start">← Мои задания</button>
+  <div><div class="eyebrow">Моё задание</div><h1>${esc(m.q)}</h1></div>
+  ${m.img?`<div class="card"><img class="mprev" src="${m.img}" alt="Фото задания" style="max-height:none"><p class="lede" style="font-size:14px">Сделайте скриншот и найдите его через Google Lens или Яндекс Картинки.</p>
+    <div class="btns"><a class="btn small ghost" href="https://lens.google.com/" target="_blank" rel="noopener">Google Lens ↗</a><a class="btn small ghost" href="https://yandex.ru/images/" target="_blank" rel="noopener">Яндекс Картинки ↗</a></div></div>`:""}
+  <div class="card"><label class="eyebrow" for="ans">Ответ</label><input type="text" id="ans" autocomplete="off" placeholder="Ваш ответ">
+  <div class="btns"><button class="btn" id="chk">Проверить</button>${m.hint?`<button class="btn ghost" id="hint">Подсказка</button>`:""}</div><div id="res"></div></div>
+  <div class="btns"><button class="btn ghost" id="show">Показать ответ</button><button class="btn ghost" id="del">Удалить задание</button></div>
+  <div id="delc" hidden class="card"><p>Удалить это задание? Отменить нельзя.</p><div class="btns"><button class="btn" id="dely" style="background:var(--bad)">Удалить</button><button class="btn ghost" id="deln">Отмена</button></div></div>`;
+  const res=document.getElementById("res"),inp=document.getElementById("ans");
+  const go2=()=>{if(checkTask({type:"any",a:m.a},inp.value)){res.innerHTML=`<div class="explain"><b class="ok">Верно!${m.solved?"":" +10 XP."}</b> ${esc(m.sol||"")}</div>`;
+      if(!m.solved){m.solved=true;saveMy(my);addXP(10);}}else res.innerHTML='<div class="explain"><b class="bad">Пока не то.</b> Попробуйте ещё раз.</div>';};
+  document.getElementById("chk").onclick=go2;inp.addEventListener("keydown",e=>{if(e.key==="Enter")go2();});
+  const h=document.getElementById("hint");if(h)h.onclick=()=>{res.innerHTML=`<div class="explain"><b>Подсказка.</b> ${esc(m.hint)}</div>`;};
+  document.getElementById("show").onclick=()=>{res.innerHTML=`<div class="explain"><b>Ответ:</b> ${esc(m.a.join(", "))}${m.sol?"<br>"+esc(m.sol):""}</div>`;};
+  document.getElementById("del").onclick=()=>{document.getElementById("delc").hidden=false;};
+  document.getElementById("deln").onclick=()=>{document.getElementById("delc").hidden=true;};
+  document.getElementById("dely").onclick=()=>{saveMy(my.filter(x=>x.id!==id));toast("Задание удалено");V.practice("my");};
+};
+
 /* ================= НАВИГАЦИЯ ================= */
-const NAVMAP={home:"home",lessons:"lessons",lesson:"lessons",drill:"drill",quiz:"drill",dorks:"drill",cases:"cases",case:"cases",stats:"stats",tools:"home"};
+const NAVMAP={home:"home",lessons:"lessons",lesson:"lessons",drill:"drill",quiz:"drill",dorks:"drill",cases:"cases",case:"cases",stats:"stats",tools:"home",practice:"practice",task:"practice",mytask:"practice",mynew:"practice"};
 function setNav(v){
   document.querySelectorAll("#nav button").forEach(b=>{if(b.dataset.v===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});}
 function go(target){
