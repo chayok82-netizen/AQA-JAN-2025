@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1f5fd6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
-<title>OSINT Полигон v1.7</title>
+<title>OSINT Полигон v1.8</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Unbounded:wght@500;700&display=swap">
@@ -153,7 +153,7 @@ input[type=file]{font-size:14px;max-width:100%}
 </style>
 
 <header class="top">
-  <div class="brand">OSINT Полигон <span class="ver" id="ver">v1.7</span><small>тренажёр разведки по открытым источникам</small></div>
+  <div class="brand">OSINT Полигон <span class="ver" id="ver">v1.8</span><small>тренажёр разведки по открытым источникам</small></div>
   <div class="xp" id="xp"><b>0</b> XP</div>
 </header>
 
@@ -1060,7 +1060,7 @@ V.photo=(id)=>{
     ${past}
     ${cur?`<div class="card"><div class="eyebrow">Шаг ${k+1}</div><h2>${esc(cur.q)}</h2>
       <input type="text" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${cur.type==="near"?"например 50.4497, 30.5231":"Ваш ответ"}">
-      ${cur.type==="near"?`<p class="lede" style="font-size:14px">Как взять координаты: в Google Картах нажмите и удерживайте точку на здании — координаты появятся в строке поиска, нажмите на них, чтобы скопировать. Подойдёт и длинная ссылка из адресной строки (с <span class="mono">@широта,долгота</span>). Короткие ссылки <span class="mono">maps.app.goo.gl</span> координат не содержат.</p>`:""}
+      ${cur.type==="near"?`<p class="lede" style="font-size:14px">Как взять координаты в Google Картах: нажмите и удерживайте палец на <b>пустом месте</b> рядом со зданием (не на значке заведения). Внизу появится карточка «Метка» со строкой вида <span class="mono">50.4495, 30.5227</span> — нажмите на неё, и координаты скопируются. Если не копируется, просто перепишите цифры: хватит 4 знаков после точки. Короткие ссылки <span class="mono">maps.app.goo.gl</span> координат не содержат.</p>`:""}
       <div class="btns"><button class="btn" id="chk">Проверить</button><button class="btn ghost" id="hint">Подсказка</button></div>
       <div id="res"></div>
       ${cur.type==="near"?`<div class="btns"><a class="btn small ghost" href="https://www.google.com/maps" target="_blank" rel="noopener">Google Maps ↗</a><a class="btn small ghost" href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap ↗</a><a class="btn small ghost" href="https://yandex.ru/maps/" target="_blank" rel="noopener">Яндекс Карты ↗</a></div>`:k===0?`<div class="btns"><a class="btn small ghost" href="https://lens.google.com/" target="_blank" rel="noopener">Google Lens ↗</a><a class="btn small ghost" href="https://yandex.ru/images/" target="_blank" rel="noopener">Яндекс Картинки ↗</a></div>`:""}
