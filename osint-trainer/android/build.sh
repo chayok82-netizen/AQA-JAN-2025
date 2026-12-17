@@ -16,6 +16,7 @@ java -cp "$W/lib/*" org.jf.smali.Main assemble -a 24 -o $P/classes.dex smali
 HEAD=$(head -n 8 ../index.html)
 { echo "$HEAD"; sed 's#https://claude.ai/artifact/QtZoCAKYFFxkjEmFmDJdxr#metascope.html#g' ../trainer.html; echo '</html>'; } > $P/assets/index.html
 { echo "$HEAD"; cat ../metascope.html; echo '</html>'; } > $P/assets/metascope.html
+cp -r ../geo $P/assets/geo
 java -cp "$W/lib/*" brut.apktool.Main b $P -o $W/unsigned.apk
 KEYSTORE=${KEYSTORE:-$W/key.jks}; KS_PASS=${KS_PASS:-osintpass}; KS_ALIAS=${KS_ALIAS:-osint}
 [ -f "$KEYSTORE" ] || keytool -genkeypair -keystore "$KEYSTORE" -storepass "$KS_PASS" -keypass "$KS_PASS" -alias "$KS_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=OSINT Polygon"
