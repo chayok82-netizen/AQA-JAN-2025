@@ -1,0 +1,204 @@
+<title>Номероскоп v2.0</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Unbounded:wght@500;700&display=swap">
+<style>
+/* Layout: one input → verdict card → facts table → search/format/messenger actions; same system as Метаскоп */
+:root{
+  --bg:#eef1f5; --surface:#ffffff; --sunk:#e3e8ef; --ink:#14202e; --muted:#5b6b7e; --line:#d3dbe6;
+  --accent:#1f5fd6; --accent-ink:#ffffff; --mark:#d9930a; --mark-soft:#fbefd4;
+  --ok:#1d7f46; --ok-soft:#dcf1e4; --bad:#b93636; --bad-soft:#f8e0e0;
+  --f-display:"Unbounded","IBM Plex Sans",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --r:12px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1420; --surface:#152030; --sunk:#0f1826; --ink:#e5ecf4; --muted:#93a3b8; --line:#26364a;
+  --accent:#6b9fff; --accent-ink:#0b1422; --mark:#f0b73a; --mark-soft:#3a2f16;
+  --ok:#4cc27f; --ok-soft:#163626; --bad:#f07777; --bad-soft:#3d1c1f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1420; --surface:#152030; --sunk:#0f1826; --ink:#e5ecf4; --muted:#93a3b8; --line:#26364a;
+  --accent:#6b9fff; --accent-ink:#0b1422; --mark:#f0b73a; --mark-soft:#3a2f16;
+  --ok:#4cc27f; --ok-soft:#163626; --bad:#f07777; --bad-soft:#3d1c1f; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+a{color:var(--accent)}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line);
+  padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:12px}
+.brand{font-family:var(--f-display);font-weight:700;font-size:17px;flex:1;min-width:0}
+.brand .ver{font-family:var(--f-mono);font-weight:500;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 5px;vertical-align:2px}
+.brand small{display:block;font-family:var(--f-mono);font-weight:400;font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+main{max-width:760px;margin:0 auto;padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+h1{font-family:var(--f-display);font-weight:700;font-size:21px;line-height:1.25;margin:0;text-wrap:balance;word-break:break-word}
+h2{font-family:var(--f-display);font-weight:500;font-size:16px;margin:0;text-wrap:balance}
+p{margin:0}
+.lede{color:var(--muted);font-size:15px}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.inrow{display:flex;gap:8px}
+input[type=tel]{flex:1;min-width:0;font-family:var(--f-mono);font-size:18px;padding:12px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
+input[type=tel]:focus{outline:none;border-color:var(--accent)}
+select{padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);font-size:14px;max-width:100%}
+.btn{border:0;border-radius:10px;padding:12px 18px;font-weight:600;cursor:pointer;background:var(--accent);color:var(--accent-ink);min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center}
+.btn.ghost{background:var(--sunk);color:var(--ink)}
+.btn.small{min-height:38px;padding:7px 12px;font-size:14px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.big{font-family:var(--f-mono);font-size:22px;font-weight:600;word-break:break-all}
+.flag{font-size:28px;line-height:1}
+.head{display:flex;gap:12px;align-items:center}
+.sum div{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.sum div:last-child{border-bottom:0}
+.sum dt{color:var(--muted);margin:0}.sum dd{margin:0;word-break:break-word}
+.in{border-left:3px solid var(--line);background:var(--sunk);padding:10px 12px;border-radius:0 8px 8px 0;font-size:15px}
+.in b{display:block}
+.in.warn{border-color:var(--mark);background:var(--mark-soft)}
+.in.key{border-color:var(--bad);background:var(--bad-soft)}
+.in.good{border-color:var(--ok);background:var(--ok-soft)}
+.fmts{display:flex;flex-direction:column;gap:4px}
+.fmt{display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--f-mono);font-size:15px;padding:6px 10px;background:var(--sunk);border-radius:8px;border:0;cursor:pointer;text-align:left;width:100%;min-height:40px}
+.fmt span{color:var(--muted);font-size:12px;font-family:var(--f-body)}
+.hist{display:flex;gap:6px;flex-wrap:wrap}
+.hist button{font-family:var(--f-mono);font-size:13px;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:4px 10px;cursor:pointer}
+.note{font-size:13px;color:var(--muted)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:calc(100% - 32px)}
+</style>
+
+<header class="top">
+  <div class="brand">Номероскоп <span class="ver" id="ver">v2.0</span><small>что можно узнать о номере телефона</small></div>
+</header>
+
+<main>
+  <div class="card">
+    <label class="eyebrow" for="num">Номер телефона</label>
+    <div class="inrow"><input type="tel" id="num" placeholder="+48 22 814 23 16" autocomplete="off" inputmode="tel"><button class="btn" id="go">Проверить</button></div>
+    <label class="note" for="cc">Если номер без «+», считать его номером страны:</label>
+    <select id="cc"></select>
+    <div class="hist" id="hist"></div>
+  </div>
+  <div id="out"></div>
+  <div class="card"><div class="eyebrow">Как это работает</div>
+    <p class="lede">Всё считается на телефоне по открытой базе Google libphonenumber: страна, регион, тип номера, оператор, которому выдан диапазон, часовой пояс. Номер никуда не отправляется, пока вы сами не нажмёте кнопку поиска.</p>
+    <p class="note">Имя владельца по закону никто, кроме оператора, не выдаёт. Приложения вроде GetContact показывают имена, потому что выгружают записные книжки своих пользователей. Здесь этого нет.</p></div>
+</main>
+
+<script src="phone/libphonenumber-max.js"></script>
+<script src="phone/phdata.js"></script>
+<script>
+const LP=window.libphonenumber,D=window.PHDATA||{car:{},geo:{},tz:{}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let toastT;function toast(m){let t=document.querySelector(".toast");if(!t){t=document.createElement("div");t.className="toast";t.setAttribute("role","status");document.body.appendChild(t);}t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2200);}
+const KEY="numscope-v1";
+const store={get(){try{return JSON.parse(localStorage.getItem(KEY)||"{}");}catch(e){return {};}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v));}catch(e){}}};
+let ST=Object.assign({cc:"PL",hist:[]},store.get());
+
+let RN;try{RN=new Intl.DisplayNames(["ru"],{type:"region"});}catch(e){RN=null;}
+const cname=c=>{try{return RN?RN.of(c):c;}catch(e){return c;}};
+const flag=c=>c&&c.length===2?String.fromCodePoint(...[...c].map(x=>0x1F1E6+x.charCodeAt(0)-65)):"";
+const MAIN=["PL","UA","RU","BY","GE","KZ","LT","LV","EE","MD","AM","AZ","UZ","DE","CZ","SK","GB","US","TR","IL","AE"];
+(function(){const all=LP.getCountries().slice().sort((a,b)=>cname(a).localeCompare(cname(b),"ru"));
+  $("cc").innerHTML=`<optgroup label="Частые">${MAIN.map(c=>`<option value="${c}">${flag(c)} ${esc(cname(c))} +${LP.getCountryCallingCode(c)}</option>`).join("")}</optgroup><optgroup label="Все страны">${all.map(c=>`<option value="${c}">${flag(c)} ${esc(cname(c))} +${LP.getCountryCallingCode(c)}</option>`).join("")}</optgroup>`;
+  $("cc").value=ST.cc;})();
+
+const TYPE={MOBILE:["Мобильный",""],FIXED_LINE:["Городской (стационарный)",""],FIXED_LINE_OR_MOBILE:["Городской или мобильный",""],TOLL_FREE:["Бесплатный (горячая линия)",""],
+  PREMIUM_RATE:["ПЛАТНЫЙ номер","bad"],SHARED_COST:["С разделённой оплатой",""],VOIP:["Интернет-телефония (VoIP)","warn"],PERSONAL_NUMBER:["Персональный (переадресация)","warn"],
+  PAGER:["Пейджер",""],UAN:["Единый номер компании",""],VOICEMAIL:["Голосовая почта",""]};
+/* Страны, откуда часто идут звонки «один гудок» (wangiri) на платные номера */
+const WANGIRI=["CU","SN","CI","SL","CF","CD","KM","GN","LR","ML","MR","GA","CG","BJ","TG","BF","NE","TD","ST","GW","GM","MG","SO","ER","DJ","TN","MA","TL","NR","TV","KI","SB","VU","PG","FJ","WS","TO","CK","NU","SH","AC","GL","FO","MV","LK","BD","NP","BT","MN","KP","AF","IR","IQ","SY","YE","LY","SD","SS","ZW","ZM","MW","UG","KE","BI","RW","TZ","MZ","AO","NA","BW","LS","SZ","GH","NG","CM","GQ","CV"];
+/* Сайты отзывов по стране (поиск через Google site:) */
+const REVIEW={PL:["tellows.pl","nieznany-numer.pl","ktodzwonil.pl","infonumer.pl"],RU:["zvonili.com","neberitrubku.ru","ktozvonil.net","tellows.ru"],
+  UA:["zvonili.com","neberitrubku.ru","tellows.com.ua"],BY:["zvonili.com","neberitrubku.ru"],KZ:["zvonili.com","neberitrubku.ru"],
+  DE:["tellows.de","dasoertliche.de","cleverdialer.de"],GB:["who-called.co.uk","tellows.co.uk"],CZ:["tellows.cz","kdovolal.cz"],GE:["tellows.com"]};
+/* Справочники организаций: если номер принадлежит фирме, там будет её адрес */
+const ORG={PL:["panoramafirm.pl","pkt.pl","aleo.com","rejestr.io"],RU:["2gis.ru","zoon.ru","rusprofile.ru","list-org.com"],UA:["2gis.ua","youcontrol.com.ua","opendatabot.ua"],
+  BY:["2gis.by","b2b.by"],KZ:["2gis.kz"],GE:["2gis.ge","yell.ge"],DE:["dasoertliche.de","gelbeseiten.de"],CZ:["firmy.cz"],GB:["yell.com"],LT:["rekvizitai.vz.lt"]};
+const REG={PL:["Реестр нумерации UKE (Польша)","https://numeracja.uke.gov.pl/"],RU:["Реестр нумерации Минцифры (Россия)","https://opendata.digital.gov.ru/registry/numeric/"]};
+
+function lpm(map,key){if(!map)return null;for(let i=Math.min(key.length,12);i>0;i--){const v=map[key.slice(0,i)];if(v)return v;}return null;}
+function clean(v){let s=v.trim().replace(/[^\d+]/g,"");if(s.startsWith("00"))s="+"+s.slice(2);return s;}
+function parse(v){
+  const raw=clean(v);if(!raw||raw.replace("+","").length<3)return null;
+  const tryP=(x,c)=>{try{return c?LP.parsePhoneNumber(x,c):LP.parsePhoneNumber(x);}catch(e){return null;}};
+  if(raw.startsWith("+"))return tryP(raw);
+  const cands=[tryP(raw,ST.cc)];
+  if(/^8\d{10}$/.test(raw))cands.push(tryP(raw,"RU"));
+  if(raw.length>=10)cands.push(tryP("+"+raw));
+  return cands.find(x=>x&&x.isValid())||cands.find(x=>x&&x.isPossible())||cands.find(Boolean)||null;
+}
+function formatsOf(pn){
+  const cc=pn.countryCallingCode,n=pn.nationalNumber,e=pn.number;const intl=pn.formatInternational(),nat=pn.formatNational();
+  const set=new Set([e,e.slice(1),"00"+e.slice(1),n,intl,nat,nat.replace(/\s/g,""),intl.replace(/\s/g,"-"),nat.replace(/[\s()]/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"")]);
+  if(cc==="7"){set.add("8"+n);set.add("8 ("+n.slice(0,3)+") "+n.slice(3,6)+"-"+n.slice(6,8)+"-"+n.slice(8));}
+  if(n.length>=9){set.add(n.slice(0,3)+" "+n.slice(3,6)+" "+n.slice(6));set.add(n.slice(0,3)+"-"+n.slice(3,6)+"-"+n.slice(6));}
+  return [...set].filter(Boolean);
+}
+const g=q=>"https://www.google.com/search?q="+encodeURIComponent(q);
+function check(v){
+  const out=$("out");const pn=parse(v);
+  if(!pn){out.innerHTML=`<div class="card"><div class="in key"><b>Не получилось разобрать номер</b>Проверьте цифры. Номер без «+» считается номером страны из списка выше: ${esc(cname(ST.cc))}.</div></div>`;return;}
+  const e=pn.number,dig=e.slice(1),cc=pn.countryCallingCode,n=pn.nationalNumber,ctry=pn.country;
+  const valid=pn.isValid(),possible=pn.isPossible(),type=pn.getType();
+  const region=lpm(D.geo[cc],n);const carrier=lpm(D.car[cc],n);
+  const tzs=(lpm(D.tz,dig)||"").split("&").filter(z=>z&&z!=="Etc/Unknown");
+  let localT="";if(tzs.length===1){try{localT=new Date().toLocaleTimeString("ru",{timeZone:tzs[0],hour:"2-digit",minute:"2-digit"});}catch(x){}}
+  const fm=formatsOf(pn);
+  /* выводы */
+  const I=[];
+  if(!possible)I.push(["key","Такого номера не может быть","Неверное количество цифр для этой страны. Если с него звонили, номер подменили (спуфинг): звонок шёл через интернет-телефонию с выдуманным номером."]);
+  else if(!valid)I.push(["key","Номер не входит в выделенные диапазоны",`По плану нумерации ${esc(cname(ctry||""))} таких номеров не выдают. Если с него звонили, это почти наверняка подмена номера.`]);
+  if(type==="PREMIUM_RATE")I.push(["key","Платный номер","Звонок на него может стоить дорого. Не перезванивайте."]);
+  if(type==="VOIP")I.push(["warn","Интернет-телефония","Такой номер можно получить онлайн и звонить с него из любой страны. Он мало говорит о том, где находится звонящий."]);
+  if(ctry&&WANGIRI.includes(ctry))I.push(["key","Похоже на схему «один гудок»",`Пропущенный с номера из страны «${esc(cname(ctry))}» — классическая приманка: перезвоните — и попадёте на платную линию. Не перезванивайте.`]);
+  if(valid&&type==="FIXED_LINE")I.push(["info","Городской номер",`Номер привязан к ${region?"региону «"+esc(region)+"»":"региону страны"}. Но мошенники часто подставляют городские номера, чтобы выглядеть как банк или госорган. Если при обратном звонке «номер не существует» — либо подмена, либо линия только для исходящих (так звонят колл-центры и курьерские службы).`]);
+  if(valid&&(type==="MOBILE"||type==="FIXED_LINE_OR_MOBILE")&&carrier)I.push(["info","Оператор — тот, кому выдан диапазон",`Диапазон выдан оператору ${esc(carrier)}. Номер мог перейти к другому оператору с сохранением номера, поэтому это не гарантия.`]);
+  if(tzs.length===1&&localT)I.push(["info","Местное время там сейчас "+localT,`Часовой пояс: ${esc(tzs[0])}. Звонок глубокой ночью по местному времени звонящего — повод насторожиться (часто это автоматический обзвон).`]);
+  if(valid&&!I.some(x=>x[0]==="key"))I.push(["good","Формально номер в порядке","Такой номер может существовать. Дальше — поиск отзывов и упоминаний кнопками ниже."]);
+  const rows=[["Страна",ctry?`${flag(ctry)} ${esc(cname(ctry))}`:"код +"+cc],["Регион / город",region?esc(region):"—"],["Тип",type&&TYPE[type]?`<span class="${TYPE[type][1]==="bad"?"bad":""}">${TYPE[type][0]}</span>`:"не определён"],
+    ["Оператор (выдан диапазон)",carrier?esc(carrier):(type==="MOBILE"?"нет в базе — смотрите реестр":"—")],["Часовой пояс",tzs.length?esc(tzs.join(", "))+(localT?` (сейчас ${localT})`:""):"—"],["Номер возможен",possible?"да":"нет"],["Номер в плане нумерации",valid?"да":"нет"]];
+  const sites=REVIEW[ctry]||["tellows.com","zvonili.com"];
+  const dork=fm.slice(0,6).map(x=>`"${x}"`).join(" OR ");
+  const links=[
+    ["Google: все форматы",g(dork)],
+    ["Google: отзывы о номере",g(`(${fm.slice(0,3).map(x=>`"${x}"`).join(" OR ")}) (${sites.map(s=>"site:"+s).join(" OR ")})`)],
+    ["Яндекс",`https://yandex.ru/search/?text=${encodeURIComponent(dork)}`],
+    ["Bing",`https://www.bing.com/search?q=${encodeURIComponent(dork)}`],
+    ["Google: в соцсетях",g(`(${fm.slice(0,4).map(x=>`"${x}"`).join(" OR ")}) (site:facebook.com OR site:vk.com OR site:instagram.com OR site:linkedin.com OR site:olx.pl OR site:avito.ru OR site:olx.ua)`)],
+    ["Google: в документах",g(`(${fm.slice(0,4).map(x=>`"${x}"`).join(" OR ")}) (filetype:pdf OR filetype:xlsx OR filetype:docx)`)],
+  ];
+  const orgs=ORG[ctry]||[];
+  const place=[["Google Карты: кто с этим номером",`https://www.google.com/maps/search/${encodeURIComponent(e)}`],
+    ["Справочники организаций",g(`(${fm.slice(0,4).map(x=>`"${x}"`).join(" OR ")})${orgs.length?" ("+orgs.map(s=>"site:"+s).join(" OR ")+")":" (адрес OR address OR adres)"}`)]];
+  if(ctry==="RU"||ctry==="BY"||ctry==="KZ"||ctry==="UA")place.push(["Яндекс Карты",`https://yandex.ru/maps/?text=${encodeURIComponent(e)}`]);
+  const msg=[["WhatsApp",`https://wa.me/${dig}`],["Telegram",`https://t.me/+${dig}`],["Viber",`viber://chat?number=%2B${dig}`],["Truecaller (нужен вход)",`https://www.truecaller.com/search/${(ctry||"").toLowerCase()}/${n}`]];
+  out.innerHTML=`
+  <div class="card"><div class="head"><span class="flag">${flag(ctry||"")}</span><div><div class="eyebrow">${valid?"номер в плане нумерации":"номер вызывает сомнения"}</div><div class="big">${esc(pn.formatInternational())}</div></div></div>
+    <dl class="sum" style="margin:0">${rows.map(r=>`<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join("")}</dl></div>
+  <div class="card"><div class="eyebrow">Выводы</div>${I.map(x=>`<div class="in ${x[0]}"><b>${x[1]}</b>${x[2]}</div>`).join("")}</div>
+  <div class="card"><div class="eyebrow">Искать в интернете</div><p class="note">Откроется поисковик в браузере. Ищем сразу во всех форматах записи номера.</p>
+    <div class="btns">${links.map(l=>`<a class="btn small ghost" href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])} ↗</a>`).join("")}</div>
+    ${REG[ctry]?`<div class="btns"><a class="btn small ghost" href="${REG[ctry][1]}" target="_blank" rel="noopener">${esc(REG[ctry][0])} ↗</a></div><p class="note">В реестре видно, какому оператору и региону выдан диапазон и выдан ли он вообще.</p>`:""}</div>
+  <div class="card"><div class="eyebrow">Где находится — адрес</div>
+    <p class="note">${type==="FIXED_LINE"?`Городской номер: по коду известен город${region?" — <b>"+esc(region)+"</b>":""}. Точный адрес установки знает только оператор и выдаёт его лишь полиции или суду. Но если номер принадлежит организации, её адрес есть на картах и в справочниках — проверьте кнопками ниже.`:`Мобильный номер: адрес регистрации владельца хранится только у оператора и закрыт по закону. Сайты, которые «находят адрес по номеру», продают слитые базы — это незаконно и часто обман. Если номер указан в объявлении или на сайте фирмы, адрес найдётся кнопками ниже.`}</p>
+    <div class="btns">${place.map(l=>`<a class="btn small ghost" href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])} ↗</a>`).join("")}</div></div>
+  <div class="card"><div class="eyebrow">Мессенджеры</div><p class="note">Откроется чат или профиль, если номер там зарегистрирован и владелец не скрыл его в настройках. Ничего не отправляйте: посмотрите только имя и фото. Помните, что сообщение раскроет ваш номер.</p>
+    <div class="btns">${msg.map(l=>`<a class="btn small ghost" href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])} ↗</a>`).join("")}</div></div>
+  <div class="card"><div class="eyebrow">Форматы записи — нажмите, чтобы скопировать</div><div class="fmts">${fm.map(f=>`<button class="fmt" data-f="${esc(f)}">${esc(f)}<span>копировать</span></button>`).join("")}</div></div>`;
+  out.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>copy(b.dataset.f));
+  ST.hist=[e,...ST.hist.filter(x=>x!==e)].slice(0,8);store.set(ST);renderHist();
+}
+function copy(t){const done=()=>toast("Скопировано: "+t);
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>fallback());else fallback();
+  function fallback(){const a=document.createElement("textarea");a.value=t;a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();try{document.execCommand("copy");done();}catch(e){toast("Не удалось скопировать");}a.remove();}}
+function renderHist(){$("hist").innerHTML=ST.hist.length?ST.hist.map(h=>`<button data-h="${esc(h)}">${esc(h)}</button>`).join("")+'<button data-clear>очистить</button>':"";
+  $("hist").querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{$("num").value=b.dataset.h;check(b.dataset.h);});
+  const c=$("hist").querySelector("[data-clear]");if(c)c.onclick=()=>{ST.hist=[];store.set(ST);renderHist();};}
+$("go").onclick=()=>check($("num").value);
+$("num").addEventListener("keydown",e=>{if(e.key==="Enter")check($("num").value);});
+$("cc").onchange=()=>{ST.cc=$("cc").value;store.set(ST);if($("num").value.trim())check($("num").value);};
+renderHist();
+const h=decodeURIComponent(location.hash.slice(1));if(/^\+?\d{5,}$/.test(h)){$("num").value=h;check(h);}
+</script>

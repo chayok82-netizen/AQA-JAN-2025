@@ -1,4 +1,4 @@
-<title>OSINT Полигон v1.9</title>
+<title>OSINT Полигон v2.0</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Unbounded:wght@500;700&display=swap">
@@ -145,7 +145,7 @@ input[type=file]{font-size:14px;max-width:100%}
 </style>
 
 <header class="top">
-  <div class="brand">OSINT Полигон <span class="ver" id="ver">v1.9</span><small>тренажёр разведки по открытым источникам</small></div>
+  <div class="brand">OSINT Полигон <span class="ver" id="ver">v2.0</span><small>тренажёр разведки по открытым источникам</small></div>
   <div class="xp" id="xp"><b>0</b> XP</div>
 </header>
 
@@ -532,7 +532,7 @@ V.home=()=>{
   <button class="card tap" data-go="practice"><div class="eyebrow">Живая практика · ${practiceDone()} из ${PRACTICE.length}</div><h2>Задания на настоящих сайтах и уликах</h2><p class="lede">Ищите документы операторами, находите места по координатам, разбирайте фото и документы в Метаскопе. Можно добавить свои задания с фото.</p></button>
   ${caseNext?`<button class="card tap" data-go="case:${caseNext.id}"><div class="row"><span class="num">№${caseNext.n}</span><div class="grow"><div class="eyebrow">Следующее дело</div><h2>${esc(caseNext.t)}</h2></div></div><p class="lede">${esc(caseNext.brief)}</p></button>`:""}
   <div class="card"><div class="eyebrow">Правило дня</div><p>${esc(TIPS[new Date().getDate()%TIPS.length])}</p></div>
-  <div class="btns"><a class="btn ghost" href="https://claude.ai/artifact/QtZoCAKYFFxkjEmFmDJdxr" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Метаскоп: метаданные файла ↗</a><button class="btn ghost" data-go="tools">Справочник инструментов</button></div>`;
+  <div class="btns"><a class="btn ghost" href="https://claude.ai/artifact/QtZoCAKYFFxkjEmFmDJdxr" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Метаскоп: метаданные файла ↗</a><a class="btn ghost" href="https://claude.ai/artifact/9vy9Q15ZFFViAhq1HWxdTp" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Номероскоп: проверка номера ↗</a><button class="btn ghost" data-go="tools">Справочник инструментов</button></div>`;
 };
 const TIPS=["Сначала вопрос, потом поиск. Запишите, что именно хотите узнать.","Один совпавший признак — совпадение. Три независимых — версия.","Сохраняйте страницу в архив до того, как её удалят.","Метаданные можно подделать. Проверяйте по самому кадру.","Не взаимодействуйте с объектом с личного аккаунта.","Отделяйте в заметках факты от выводов.","Пробуйте один и тот же поиск в Google, Яндексе и Bing — выдачи разные.","Свежий домен у «старой» компании — повод насторожиться."];
 
@@ -702,6 +702,7 @@ V.stats=()=>{
 
 /* ================= ПРАКТИКА ================= */
 const MS="https://claude.ai/artifact/QtZoCAKYFFxkjEmFmDJdxr";
+const NS="https://claude.ai/artifact/9vy9Q15ZFFViAhq1HWxdTp";
 function sunAz(lat,lon,t){const r=Math.PI/180,d=(t-Date.UTC(2000,0,1,12))/864e5;const g=(357.529+0.98560028*d)%360,q=(280.459+0.98564736*d)%360;const L=q+1.915*Math.sin(g*r)+0.02*Math.sin(2*g*r),e=23.439-3.6e-7*d;
   const RA=Math.atan2(Math.cos(e*r)*Math.sin(L*r),Math.cos(L*r))/r,dec=Math.asin(Math.sin(e*r)*Math.sin(L*r))/r;const GMST=(18.697374558+24.06570982441908*d)%24;const H=((GMST*15+lon-RA)%360+540)%360-180;
   return Math.atan2(Math.sin(H*r),Math.cos(H*r)*Math.sin(lat*r)-Math.tan(dec*r)*Math.cos(lat*r))/r+180;}
