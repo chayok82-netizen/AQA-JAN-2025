@@ -123,6 +123,8 @@ input[type=text]:focus{border-color:var(--accent);outline:none}
 .mthumb{width:56px;height:56px;object-fit:cover;border-radius:8px;flex:none;border:1px solid var(--line)}
 .mprev{max-width:100%;max-height:260px;border-radius:10px;border:1px solid var(--line);align-self:flex-start}
 input[type=file]{font-size:14px;max-width:100%}
+.reveal{display:flex;flex-direction:column;gap:6px;border:1.5px dashed var(--mark);background:var(--mark-soft);border-radius:10px;padding:12px;font-size:15px}
+.reveal b.ok{color:var(--ok)} .reveal b.bad{color:var(--bad)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:calc(100% - 32px)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -814,6 +816,22 @@ const PRACTICE=[
  q:"Какой стране принадлежит код +48?",type:"any",a:["польш","poland","polsk"],ex:"Польша",hint:"Соседняя страна Украины и Беларуси на западе.",sol:"+48 — Польша, +49 — Германия, +370 — Литва. Код страны легко подделать при звонке, поэтому он не доказывает, кто звонит."}
 ];
 PRACTICE.sort((a,b)=>LESSONS.findIndex(l=>l.id===a.l)-LESSONS.findIndex(l=>l.id===b.l));
+const REVEAL={
+d1:["ua","Национальный банк Украины, Киев"],d2:["ge","Национальная статистическая служба Грузии (Geostat), Тбилиси"],d3:["by","государственные сайты Беларуси в зоне gov.by"],
+d5:["ru","Центральный банк России, Москва"],d4:["eu","Германия: Jahresbericht — «годовой отчёт» по-немецки"],ge1:["ge","Законодательный вестник Грузии (Matsne), Тбилиси"],
+by1:["by","Национальный банк Беларуси, Минск"],ru1:["ru","Росстат, Москва"],eu1:["eu","Польша: Главное статистическое управление (GUS), Варшава"],
+ua1:["ua","украинский портал открытых данных data.gov.ua"],
+i1:["ge","Собор Святой Троицы (Самеба), Тбилиси"],i2:["ge","Собор Святой Троицы (Самеба), Тбилиси"],i3:["ge","Грузия: надпись «კაფე მელა» значит «Кафе Лиса»"],
+g1:["ge","Крепость Нарикала, Тбилиси"],g2:["ua","Софийский собор, Киев"],g3:["by","Площадь Независимости, Минск"],g4:["ge","Площадь Свободы, Тбилиси"],
+g6:["ru","Собор Василия Блаженного, Москва"],g5:["eu","Чехия: Карлов мост, Прага"],ua2:["ua","Львовский оперный театр, Львов"],ge2:["ge","Собор Светицховели, Мцхета"],
+by2:["by","Мирский замок, посёлок Мир, Гродненская область"],ru2:["ru","Казанский кремль, Казань"],eu2:["eu","Германия: Бранденбургские ворота, Берлин"],eu3:["eu","Италия: Колизей, Рим"],
+ua3:["ua","украинский язык: буквы ї, і, є"],by3:["by","белорусский язык: буква ў"],ge3:["ge","Батуми, грузинский алфавит мхедрули"],ua4:["ua","Майдан Независимости, Киев"],
+dm2:["eu","Европейский союз, домен europa.eu"],dm3:["eu","Великобритания: BBC, Лондон"],ua5:["ua","государственные сайты Украины в зоне gov.ua"],ua6:["ua","издание «Украинская правда», Киев"],
+ru3:["ru","Яндекс, Москва"],ru4:["ru","Яндекс, Москва"],eu4:["eu","Прибалтика: Литва, Латвия, Эстония"],
+v2:["ge","Кутаиси, а не Киев, как утверждал канал"],v3:["ge","фото из Кутаиси"],v4:["ua","автор — Олександр Коваленко, украинское имя"],
+c1:["ge","грузинские фамилии Беридзе и Капанадзе"],c2:["ge","грузинская фамилия Беридзе"],c3:["ge","Тбилиси, код +995 32"],ge4:["ge","Батуми, код +995 422"],
+by4:["by","Гродно, код +375 152"],ru5:["ru","Санкт-Петербург, код +7 812"],c6:["ru","Казань, код +7 843"],eu5:["eu","Польша, код +48"],
+c5:[null,"Украина (Киев, +380 44) и Беларусь (Минск, +375 17)"]};
 const COUNTRY={ua:"Украина",ge:"Грузия",by:"Беларусь",ru:"Россия",eu:"Европа",x:"Общие"};
 const norm=s=>String(s).toLowerCase().replace(/ё/g,"е").replace(/[«»"“”'`]/g,"").replace(/\s+/g," ").trim();
 function checkTask(t,v){
@@ -860,10 +878,16 @@ V.task=(id)=>{
   ${t.type==="self"?`<div class="eyebrow">Отметьте, что сделали</div><div class="checklist">${t.items.map((it,k)=>`<label class="chk"><input type="checkbox" id="tk-${t.id}-${k}" data-k="${k}" ${ticks.includes(k)||done?"checked":""}> <span>${esc(it)}</span></label>`).join("")}</div>`:
   `<label class="eyebrow" for="ans">Ответ</label><h2>${esc(t.q)}</h2><input type="text" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ваш ответ">
   <div class="btns"><button class="btn" id="chk">Проверить</button><button class="btn ghost" id="hint">Подсказка</button></div>`}
-  <div id="res"></div></div>
+  <div id="res"></div><div id="geo"></div></div>
   <div class="btns">${!done&&t.type!=="self"?`<button class="btn ghost" id="giveup">Показать ответ</button>`:""}${nx?`<button class="btn ghost" data-go="task:${nx.id}">Следующее задание →</button>`:""}</div>`;
   const res=document.getElementById("res");
-  const win=(first)=>{res.innerHTML=`<div class="explain"><b class="ok">${first?"Верно! +25 XP.":"Решено."}</b> ${esc(t.sol)}</div>`;};
+  const geo=document.getElementById("geo");S.pracGeo=S.pracGeo||{};
+  const showPlace=()=>{const r=REVEAL[t.id];if(!r)return;geo.innerHTML=`<div class="reveal"><div class="eyebrow">Разбор</div>${r[0]?`<b>Страна: ${COUNTRY[r[0]]}</b>`:""}<span>${esc(r[1])}</span></div>`;};
+  const askCountry=()=>{const r=REVEAL[t.id];if(!r)return;if(!r[0]||S.pracGeo[t.id]!=null)return showPlace();
+    geo.innerHTML=`<div class="reveal"><div class="eyebrow">Бонус +5 XP</div><b>Из какой страны это задание?</b><div class="btns cty">${["ua","ge","by","ru","eu"].map(k=>`<button class="btn small ghost" data-cty="${k}">${COUNTRY[k]}</button>`).join("")}</div></div>`;
+    geo.querySelectorAll("[data-cty]").forEach(b=>b.onclick=()=>{const ok=b.dataset.cty===r[0];S.pracGeo[t.id]=ok;if(ok)addXP(5);else save();
+      showPlace();geo.querySelector(".reveal").insertAdjacentHTML("afterbegin",`<b class="${ok?"ok":"bad"}">${ok?"Угадали! +5 XP.":"Не угадали."}</b>`);});};
+  const win=(first)=>{res.innerHTML=`<div class="explain"><b class="ok">${first?"Верно! +25 XP.":"Решено."}</b> ${esc(t.sol)}</div>`;askCountry();};
   if(done)win(false);
   if(t.type==="self"){
     app.querySelectorAll(".chk input").forEach(c=>c.onchange=()=>{const k=+c.dataset.k;S.pracTicks=S.pracTicks||{};let a=S.pracTicks[t.id]||[];a=c.checked?[...new Set([...a,k])]:a.filter(x=>x!==k);S.pracTicks[t.id]=a;
@@ -876,7 +900,7 @@ V.task=(id)=>{
     else res.innerHTML=`<div class="explain"><b class="bad">Пока не то.</b> Проверьте написание или откройте подсказку.</div>`;};
   document.getElementById("chk").onclick=go;inp.addEventListener("keydown",e=>{if(e.key==="Enter")go();});
   document.getElementById("hint").onclick=()=>{res.innerHTML=`<div class="explain"><b>Подсказка.</b> ${esc(t.hint)}</div>`;};
-  const gu=document.getElementById("giveup");if(gu)gu.onclick=()=>{res.innerHTML=`<div class="explain"><b>Ответ:</b> <span class="mono">${esc(t.ex)}</span><br>${esc(t.sol)}<br><span class="lede">Задание не засчитано. Попробуйте ввести ответ сами.</span></div>`;};
+  const gu=document.getElementById("giveup");if(gu)gu.onclick=()=>{res.innerHTML=`<div class="explain"><b>Ответ:</b> <span class="mono">${esc(t.ex)}</span><br>${esc(t.sol)}<br><span class="lede">Задание не засчитано. Попробуйте ввести ответ сами.</span></div>`;S.pracGeo=S.pracGeo||{};if(S.pracGeo[t.id]==null&&REVEAL[t.id]&&REVEAL[t.id][0]){S.pracGeo[t.id]=false;save();}showPlace();};
 };
 
 /* ---- Мои задания ---- */
