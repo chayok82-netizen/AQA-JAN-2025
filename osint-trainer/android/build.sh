@@ -3,6 +3,10 @@
 # Нужны: JDK 17+, Maven. Ключ подписи: переменные KEYSTORE, KS_PASS, KS_ALIAS (по умолчанию создаётся новый).
 set -euo pipefail
 cd "$(dirname "$0")"
+# Версия берётся из apktool.yml (versionName) и должна совпадать с версией в шапке trainer.html и metascope.html.
+VER=$(sed -n 's/^ *versionName: *//p' apktool.yml | tr -d "'\" ")
+for f in ../trainer.html ../metascope.html; do grep -q "id=\"ver\">v$VER<" "$f" || { echo "Версия v$VER не найдена в шапке $f — обнови её"; exit 1; }; done
+OUT=../osint-polygon-v$VER.apk
 W=$(mktemp -d); P=$W/proj; mkdir -p $P/assets
 cat > $W/pom.xml <<'POM'
 <project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion><groupId>x</groupId><artifactId>x</artifactId><version>1</version>
@@ -12,6 +16,7 @@ cat > $W/pom.xml <<'POM'
 POM
 (cd $W && mvn -q dependency:copy-dependencies -DoutputDirectory=lib)
 cp -r res AndroidManifest.xml apktool.yml $P/
+sed -i "s#<string name=\"app_name\">[^<]*<#<string name=\"app_name\">OSINT Полигон $VER<#" $P/res/values/strings.xml
 java -cp "$W/lib/*" org.jf.smali.Main assemble -a 24 -o $P/classes.dex smali
 HEAD=$(head -n 8 ../index.html)
 { echo "$HEAD"; sed 's#https://claude.ai/artifact/QtZoCAKYFFxkjEmFmDJdxr#metascope.html#g' ../trainer.html; echo '</html>'; } > $P/assets/index.html
@@ -20,6 +25,6 @@ cp -r ../geo $P/assets/geo
 java -cp "$W/lib/*" brut.apktool.Main b $P -o $W/unsigned.apk
 KEYSTORE=${KEYSTORE:-$W/key.jks}; KS_PASS=${KS_PASS:-osintpass}; KS_ALIAS=${KS_ALIAS:-osint}
 [ -f "$KEYSTORE" ] || keytool -genkeypair -keystore "$KEYSTORE" -storepass "$KS_PASS" -keypass "$KS_PASS" -alias "$KS_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=OSINT Polygon"
-cp $W/unsigned.apk ../osint-polygon.apk
-jarsigner -keystore "$KEYSTORE" -storepass "$KS_PASS" -sigalg SHA256withRSA -digestalg SHA-256 ../osint-polygon.apk "$KS_ALIAS"
-echo "Готово: $(cd .. && pwd)/osint-polygon.apk"
+cp $W/unsigned.apk $OUT
+jarsigner -keystore "$KEYSTORE" -storepass "$KS_PASS" -sigalg SHA256withRSA -digestalg SHA-256 $OUT "$KS_ALIAS"
+echo "Готово: $(cd .. && pwd)/osint-polygon-v$VER.apk"
