@@ -1,4 +1,4 @@
-<title>OSINT Полигон v1.6</title>
+<title>OSINT Полигон v1.7</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Unbounded:wght@500;700&display=swap">
@@ -145,7 +145,7 @@ input[type=file]{font-size:14px;max-width:100%}
 </style>
 
 <header class="top">
-  <div class="brand">OSINT Полигон <span class="ver" id="ver">v1.6</span><small>тренажёр разведки по открытым источникам</small></div>
+  <div class="brand">OSINT Полигон <span class="ver" id="ver">v1.7</span><small>тренажёр разведки по открытым источникам</small></div>
   <div class="xp" id="xp"><b>0</b> XP</div>
 </header>
 
@@ -930,7 +930,7 @@ const GEO=[
   {q:"В какой стране сделано фото?",a:["украин","україн","ukrain"],hint:"Приблизьте номера машин: слева на номере флажок и буквы страны. Прочитайте вертикальную вывеску на здании: в ней буква «Ш».",sol:"Номера украинского образца с флажком UA. На вывеске «ПОШТАМТ» — так пишут по-украински (по-русски было бы «почтамт»)."},
   {q:"В каком городе?",a:["киев","київ","kyiv","kiev","kyjiv"],hint:"Первые две буквы номера — код региона. Найдите в поиске, какому региону Украины принадлежит код «АА».",sol:"Код «АА» на номерах — Киев. Плюс огромное сталинское здание с колоннадой — так выглядит главная улица Киева, Хрещатик."},
   {q:"Что это за здание? Назовите его.",a:["поштамт","почтамт","post office","головпошт","главпочт","pochtamt","poshtamt"],hint:"Ответ написан прямо на здании — вертикальная вывеска слева от колонн.",sol:"Главпочтамт (Головпоштамт), Хрещатик, 22."},
-  {q:"Найдите это место на карте и введите координаты (или вставьте ссылку из карт). Точность — 350 м.",type:"near",lat:50.4492,lon:30.5228,m:350,ex:"50.4497, 30.5230",hint:"Найдите «Головпоштамт Київ» в Google Maps, нажмите на здание и скопируйте координаты. Оно стоит на Майдане Независимости.",sol:"Главпочтамт стоит на углу Хрещатика и Майдана Независимости, примерно 50.4497, 30.5230."}],
+  {q:"Найдите это место на карте и введите его координаты. Точность — 350 м.",type:"near",lat:50.4492,lon:30.5228,m:350,ex:"50.4497, 30.5230",hint:"Найдите «Головпоштамт Київ» в Google Maps, нажмите на здание и скопируйте координаты. Оно стоит на Майдане Независимости.",sol:"Главпочтамт стоит на углу Хрещатика и Майдана Независимости, примерно 50.4497, 30.5230."}],
  clues:["Номера с флажком UA","Украинская «Ш» в слове «ПОШТАМТ»","Код номера АА = Киев","Название здания на вывеске"],
  credit:["Волтарс","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:9_%D0%92%D1%83%D0%BB%D0%B8%D1%86%D1%8F_%D0%A5%D1%80%D0%B5%D1%89%D0%B0%D1%82%D0%B8%D0%BA.jpg","2006"]},
 {id:"g2",img:"geo/g2.jpg",t:"Чёрная табличка на стене",
@@ -990,16 +990,40 @@ const GEO=[
  clues:["Длинный бульвар с газоном","Здание с куполом → обратный поиск","Национальный музей → Прага","Вид на музей показывает, в какой части площади стоял фотограф"],
  credit:["Bahnfrend","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Wenceslas_Square,_2019_(01).jpg","2019"]}
 ];
+/* Координаты из текста или ссылки. Возвращает [lat,lon] или {err:"short"|"url"} или null */
+const okLL=(a,o)=>{a=+a;o=+o;return isFinite(a)&&isFinite(o)&&Math.abs(a)<=90&&Math.abs(o)<=180?[a,o]:null;};
 function parseLL(v){
-  let s=v.replace(/[‚，]/g,",");
-  let m=s.match(/(-?\d{1,3}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)/);
-  if(!m){const t=s.replace(/(\d),(\d)/g,"$1.$2");m=t.match(/(-?\d{1,3}(?:\.\d+)?)\D+(-?\d{1,3}(?:\.\d+)?)/);}
-  return m?[+m[1],+m[2]]:null;
+  let s=v.trim().replace(/[‚，]/g,",");
+  try{s=decodeURIComponent(s);}catch(e){}
+  let m;
+  if(/^(https?:\/\/|www\.)|(goo\.gl|google\.[a-z.]+\/maps|yandex\.[a-z]+\/maps|openstreetmap\.org|2gis\.|osm\.org)/i.test(s)){
+    const ya=/yandex\./i.test(s);
+    if((m=s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)))return okLL(m[1],m[2]);
+    if((m=s.match(/[?&]mlat=(-?\d+\.\d+).*?[?&]mlon=(-?\d+\.\d+)/)))return okLL(m[1],m[2]);
+    if((m=s.match(/#map=\d+\/(-?\d+\.\d+)\/(-?\d+\.\d+)/)))return okLL(m[1],m[2]);
+    if(ya&&(m=s.match(/(?:[?&](?:ll|pt)|whatshere\[point\])=(-?\d+\.\d+),(-?\d+\.\d+)/)))return okLL(m[2],m[1]);
+    if((m=s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)))return okLL(m[1],m[2]);
+    if((m=s.match(/[?&/](?:q|query|ll|center|destination|daddr|m)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/)))return okLL(m[1],m[2]);
+    if(/2gis\./i.test(s)&&(m=s.match(/(-?\d+\.\d+)%2C(-?\d+\.\d+)|\/(-?\d+\.\d+),(-?\d+\.\d+)/)))return m[1]?okLL(m[2],m[1]):okLL(m[4],m[3]);
+    return {err:/goo\.gl|maps\.app|yandex\.[a-z]+\/maps\/-\/|go\.2gis|\/\/2gis\.[a-z]+\/[a-z]+\/[A-Za-z0-9]+$/i.test(s)?"short":"url"};
+  }
+  /* градусы-минуты-секунды: 50°26'59"N 30°31'22"E */
+  const dm=[...s.matchAll(/(-?\d{1,3})\s*°\s*(?:(\d{1,2}(?:[.,]\d+)?)\s*['′’]\s*)?(?:(\d{1,2}(?:[.,]\d+)?)\s*["″”]\s*)?([NSEWСЮВЗ])?/gi)];
+  if(dm.length>=2){const c=x=>{const d=+x[1],mm=+(x[2]||"0").replace(",","."),ss=+(x[3]||"0").replace(",",".");let r=Math.abs(d)+mm/60+ss/3600;if(d<0||/[SWЮЗ]/i.test(x[4]||""))r=-r;return r;};return okLL(c(dm[0]),c(dm[1]));}
+  if(/[a-zа-я]{3,}/i.test(s.replace(/широта|долгота|lat|lon|lng/gi,"")))return null;
+  if((m=s.match(/(-?\d{1,3}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)/)))return okLL(m[1],m[2]);
+  const t=s.replace(/(\d),(\d)/g,"$1.$2");
+  if((m=t.match(/(-?\d{1,3}\.\d+)\D+(-?\d{1,3}\.\d+)/)))return okLL(m[1],m[2]);
+  return null;
 }
 function distM(a,b,c,d){const R=6371000,r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.round(Math.sqrt(x*x+y*y)*R);}
 function geoCheck(st,v){
-  if(st.type==="near"){const p=parseLL(v);if(!p)return {ok:false,msg:"Не вижу координат. Пример: "+st.ex};
-    const d=distM(p[0],p[1],st.lat,st.lon);return {ok:d<=st.m,msg:d<=st.m?"":"Мимо: до цели примерно "+(d>=1000?(d/1000).toFixed(1)+" км":d+" м")+"."};}
+  if(st.type==="near"){const p=parseLL(v);
+    if(p&&p.err==="short")return {ok:false,msg:"Это короткая ссылка — в ней нет координат, только код для перехода. Сделайте так: в Google Картах нажмите и удерживайте точку на здании — сверху появятся координаты, скопируйте их. Или откройте короткую ссылку в браузере и вставьте сюда длинную ссылку из адресной строки (в ней есть @широта,долгота)."};
+    if(p&&p.err==="url")return {ok:false,msg:"В этой ссылке не нашлось координат. Нажмите и удерживайте точку на карте, скопируйте появившиеся координаты и вставьте их."};
+    if(!p)return {ok:false,msg:"Не вижу координат. Пример: "+st.ex};
+    const d=distM(p[0],p[1],st.lat,st.lon);
+    if(d>st.m&&distM(p[1],p[0],st.lat,st.lon)<=st.m)return {ok:false,msg:"Похоже, широта и долгота перепутаны местами. Сначала широта, потом долгота."};return {ok:d<=st.m,msg:d<=st.m?"":"Мимо: до цели примерно "+(d>=1000?(d/1000).toFixed(1)+" км":d+" м")+"."};}
   if(st.type==="all"){const n=norm(v);return {ok:st.g.every(gr=>gr.some(x=>n.includes(norm(x))))};}
   const n=norm(v);
   if(st.a.some(x=>n.includes(norm(x))))return {ok:true};
@@ -1027,7 +1051,8 @@ V.photo=(id)=>{
     <div class="bar"><i style="width:${k*100/n}%"></i></div>
     ${past}
     ${cur?`<div class="card"><div class="eyebrow">Шаг ${k+1}</div><h2>${esc(cur.q)}</h2>
-      <input type="text" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${cur.type==="near"?"широта, долгота или ссылка из карт":"Ваш ответ"}">
+      <input type="text" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${cur.type==="near"?"например 50.4497, 30.5231":"Ваш ответ"}">
+      ${cur.type==="near"?`<p class="lede" style="font-size:14px">Как взять координаты: в Google Картах нажмите и удерживайте точку на здании — координаты появятся в строке поиска, нажмите на них, чтобы скопировать. Подойдёт и длинная ссылка из адресной строки (с <span class="mono">@широта,долгота</span>). Короткие ссылки <span class="mono">maps.app.goo.gl</span> координат не содержат.</p>`:""}
       <div class="btns"><button class="btn" id="chk">Проверить</button><button class="btn ghost" id="hint">Подсказка</button></div>
       <div id="res"></div>
       ${cur.type==="near"?`<div class="btns"><a class="btn small ghost" href="https://www.google.com/maps" target="_blank" rel="noopener">Google Maps ↗</a><a class="btn small ghost" href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap ↗</a><a class="btn small ghost" href="https://yandex.ru/maps/" target="_blank" rel="noopener">Яндекс Карты ↗</a></div>`:k===0?`<div class="btns"><a class="btn small ghost" href="https://lens.google.com/" target="_blank" rel="noopener">Google Lens ↗</a><a class="btn small ghost" href="https://yandex.ru/images/" target="_blank" rel="noopener">Яндекс Картинки ↗</a></div>`:""}
