@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Маячки v1.0</title>
+<meta name="claude:search" content="Чек-лист тревожных сигналов в поведении знакомого: красные и жёлтые маячки, которые подросток отмечает касанием. Страница считает сработавшие маячки и говорит, что делать: спокойно отдалиться или сразу рассказать родителю. Похоже на памятку по личной безопасности или светофор рисков.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#15171a,#eef0f3);--mut:light-dark(#5d636b,#a3aab3);--line:light-dark(#e3e5e8,#2a2e34);
+  --red:light-dark(#d7263d,#ff5a6e);--redbg:light-dark(#fde8eb,#3a1a20);--amb:light-dark(#b07800,#ffc23d);--ambbg:light-dark(#fff3d6,#362a10);--ok:light-dark(#1d7f46,#4cc27f);--okbg:light-dark(#dcf1e4,#163626)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+main{max-width:720px;margin:0 auto;padding:24px 16px 56px;display:flex;flex-direction:column;gap:18px}
+h1{font-size:40px;line-height:1.05;margin:0;font-weight:800}
+h2{font-size:22px;line-height:1.2;margin:8px 0 0}
+p{margin:0}
+.lede{color:var(--mut);font-size:17px}
+.meter{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.verdict{border-radius:14px;padding:14px 16px;font-weight:600}
+.verdict b{display:block;font-size:20px;font-weight:800}
+.v0{background:var(--okbg)}.v1{background:var(--ambbg)}.v2{background:var(--redbg)}
+.cnt{display:flex;gap:16px;font-size:15px;color:var(--mut)}
+.cnt span b{color:var(--ink)}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+label.it{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;min-height:44px}
+label.it input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--red)}
+.y label.it input{accent-color:var(--amb)}
+label.it:has(input:checked){border-color:var(--red);background:var(--redbg)}
+.y label.it:has(input:checked){border-color:var(--amb);background:var(--ambbg)}
+label.it:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.it small{display:block;color:var(--mut);font-size:14px}
+.tag{display:inline-block;font-size:13px;font-weight:800;padding:2px 10px;border-radius:99px;color:#fff;background:var(--red)}
+.y .tag{background:var(--amb);color:#1a1200}
+ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.box{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.small{font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Маячки <span style="font-size:15px;font-weight:600;color:var(--mut)" id="ver">v1.0</span></h1>
+  </div>
+  <p class="lede">Отмечай только то, что происходит <b>с тобой</b> или прямо при тебе. Не следи за ним, не лезь в его телефон, не выспрашивай — просто замечай. Отметки хранятся только на этом телефоне.</p>
+
+  <div class="meter" aria-live="polite">
+    <div class="verdict v0" id="verdict"></div>
+    <div class="cnt"><span>Красных: <b id="nr">0</b></span><span>Жёлтых: <b id="ny">0</b></span></div>
+  </div>
+
+  <section>
+    <h2><span class="tag">Красные</span> — хватит одного</h2>
+    <ul id="red"></ul>
+  </section>
+
+  <section class="y">
+    <h2><span class="tag">Жёлтые</span> — опасно, когда их несколько</h2>
+    <ul id="yel"></ul>
+  </section>
+
+  <section class="box">
+    <h2>Как «потеряться» без ссоры</h2>
+    <ol>
+      <li>Встречайся реже: «занят», «тренировка», «с отцом дела». Объяснять подробно не нужно.</li>
+      <li>Не говори ему, что подозреваешь. Не спорь и не читай мораль.</li>
+      <li>Не бери подарки и деньги. Не будь ему должен — даже по мелочи.</li>
+      <li>Не ходи с ним в незнакомые места и к незнакомым людям.</li>
+      <li>Больше времени — с другими друзьями, в секции, на подработке.</li>
+      <li>Если он давит, обижается всерьёз или угрожает — это красный маячок. Сразу расскажи отцу.</li>
+    </ol>
+  </section>
+
+  <section class="box">
+    <h2>Договорённость с отцом</h2>
+    <ol>
+      <li>О красном маячке — рассказать в тот же день. Наказания за честность не будет.</li>
+      <li>Кодовое слово в сообщении — «забери меня / надо поговорить», без вопросов при других.</li>
+      <li>Если опасность прямо сейчас — <b>112</b>.</li>
+    </ol>
+  </section>
+
+  <div><button id="reset">Сбросить отметки</button></div>
+  <p class="small">Маячок — не доказательство вины. Это сигнал беречь себя. Решения о том, совершил ли кто-то что-то, принимает не друг и не родитель, а полиция.</p>
+</main>
+<script>
+{
+const RED=[
+  ["r1","Просит подержать, отнести, передать или забрать пакет, сумку, вещь","Даже «на минуту», «по пути» и «ничего такого там нет»."],
+  ["r2","Просит позвонить или написать кому-то со своего телефона","«Набери вот этому, скажи…», «дай свой телефон на минуту». Звонок останется на твоём номере."],
+  ["r2b","Просит твою карту, счёт, BLIK, SIM-карту, документы или пароль","Так подростков делают «слупами» — через их счёт гоняют чужие деньги."],
+  ["r3","Предлагает «работу», где много платят за простое дело","Отнести, отвезти, постоять, «забрать у бабушки деньги»."],
+  ["r4","Показывает или даёт подержать оружие или наркотики",""],
+  ["r5","Просит что-то скрыть от родителей",""],
+  ["r6","Знакомит со взрослыми «друзьями», которые что-то предлагают",""],
+  ["r7","Давит: «ты мне должен», «ты уже в теме», «назад дороги нет»","Или угрожает, шантажирует фото и переписками."]
+];
+const YEL=[
+  ["y1","Дарит дорогие вещи, угощает, платит за тебя без повода","Так создают ощущение долга."],
+  ["y2","Много денег, а откуда — не объясняет или каждый раз по-разному",""],
+  ["y3","Хвастается заработками, оружием, «делами»",""],
+  ["y4","Часто отходит «по делам», встречается с незнакомыми людьми",""],
+  ["y5","Несколько телефонов или аккаунтов, постоянно удаляет переписку","Замечай только то, что видно и так. Не проверяй."],
+  ["y6","Зовёт в странные места или время: ночью, в гаражи, «подожди у подъезда»",""],
+  ["y7","Смеётся над учёбой и честной работой: «работают только лохи»",""],
+  ["y8","Предлагает попробовать что-то: вейп «с добавкой», таблетки, «травку»",""],
+  ["y9","Добавляет тебя в группы и чаты, где что-то продают",""],
+  ["y10","Проверяет на «смелость»: мелкие нарушения «для прикола»",""]
+];
+const KEY="mayaki-v1";
+let S={};try{S=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){S={}}
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const li=([id,t,s])=>`<li><label class="it" for="${id}"><input type="checkbox" id="${id}" ${S[id]?"checked":""}><span>${esc(t)}${s?`<small>${esc(s)}</small>`:""}</span></label></li>`;
+document.getElementById("red").innerHTML=RED.map(li).join("");
+document.getElementById("yel").innerHTML=YEL.map(li).join("");
+const V=document.getElementById("verdict");
+function upd(){
+  const r=RED.filter(x=>S[x[0]]).length,y=YEL.filter(x=>S[x[0]]).length;
+  document.getElementById("nr").textContent=r;document.getElementById("ny").textContent=y;
+  let c="v0",h="Пока всё спокойно",t="Маячков нет. Продолжай общаться как обычно и просто замечай.";
+  if(r>0){c="v2";h="Сработал красный маячок";t="Расскажи отцу сегодня же и начинай отдаляться. Ничего у него не бери и никуда с ним не ходи.";}
+  else if(y>=3){c="v2";h="Жёлтых уже "+y;t="Это повод потихоньку «теряться». Расскажи отцу, что заметил.";}
+  else if(y>0){c="v1";h="Есть "+(y===1?"жёлтый маячок":"жёлтые маячки");t="Будь внимательнее. При трёх жёлтых или одном красном — отдаляйся.";}
+  V.className="verdict "+c;V.innerHTML=`<b>${h}</b>${t}`;
+}
+document.addEventListener("change",e=>{if(e.target.matches("input[type=checkbox]")){S[e.target.id]=e.target.checked;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){}upd();}});
+document.getElementById("reset").addEventListener("click",()=>{S={};try{localStorage.removeItem(KEY)}catch(x){}document.querySelectorAll("input[type=checkbox]").forEach(c=>c.checked=false);upd();});
+upd();
+}
+</script>
+</body>
+</html>
