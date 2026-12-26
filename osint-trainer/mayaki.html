@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Маячки v1.2</title>
+<title>Маячки v1.3</title>
 <meta name="claude:search" content="Чек-лист тревожных сигналов в поведении знакомого: красные и жёлтые маячки, которые подросток отмечает касанием. Страница считает сработавшие маячки и говорит, что делать: спокойно отдалиться или сразу рассказать родителю. Похоже на памятку по личной безопасности или светофор рисков.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
@@ -51,14 +51,33 @@ h3{font-size:17px;margin:14px 0 6px}
 .btns .cp{background:var(--ink);color:var(--bg);border:0}
 .off{opacity:.45;pointer-events:none}
 #cpok{font-size:14px;color:var(--ok);min-height:1.4em}
+.sos{display:flex;flex-direction:column;gap:10px}
+.sosbtn{display:flex;align-items:center;justify-content:center;min-height:88px;border-radius:18px;background:#d7263d;color:#fff;font-size:34px;font-weight:800;text-decoration:none;letter-spacing:.04em}
+.sosbtn small{display:block;font-size:14px;font-weight:600;letter-spacing:0}
+.sosbtn.dim{background:#9aa0a6}
+.sosalt{display:flex;flex-wrap:wrap;gap:8px}
+.sosalt a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;font-weight:700;text-decoration:none;border:1.5px solid var(--line);color:var(--ink)}
+details.box summary{cursor:pointer;font-weight:700;min-height:32px}
+.ph{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px}
+.ph input{font:16px inherit;font-family:inherit;min-height:44px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 </style>
 </head>
 <body>
 <main>
   <div>
-    <h1>Маячки <span style="font-size:15px;font-weight:600;color:var(--mut)" id="ver">v1.2</span></h1>
+    <h1>Маячки <span style="font-size:15px;font-weight:600;color:var(--mut)" id="ver">v1.3</span></h1>
   </div>
   <p class="lede">Сигналы, что тебя втягивают во что-то опасное. Подходит для <b>любого</b> человека: друга, одноклассника, знакомого из интернета, взрослого. Отмечай только то, что происходит <b>с тобой</b> или прямо при тебе. Не следи, не лезь в чужой телефон, не выспрашивай — просто замечай. Отметки хранятся только на этом телефоне.</p>
+
+  <section class="sos" id="sos">
+    <a class="sosbtn dim" id="sosbtn" href="#sos-set"><span style="text-align:center">SOS<small id="sossub">Сначала впиши номера ниже</small></span></a>
+    <div class="sosalt">
+      <a id="soswa" target="_blank" rel="noopener">SOS в WhatsApp</a>
+      <a id="sostg" target="_blank" rel="noopener">SOS в Telegram</a>
+      <a id="sostel">Позвонить</a>
+    </div>
+    <p class="small">SOS открывает SMS сразу на все номера с готовым текстом — останется нажать «Отправить». WhatsApp и Telegram — запасной путь: выбери семейный чат.</p>
+  </section>
 
   <div class="rule"><b>Главное правило на любой новый случай.</b> Если тебя просят сделать что-то, о чём нельзя рассказать родителям, или платят больше, чем стоит дело, — это красный маячок, даже если его нет в списке. Не уверен — считай жёлтым и расскажи.</div>
 
@@ -106,6 +125,16 @@ h3{font-size:17px;margin:14px 0 6px}
       <li>Если опасность прямо сейчас — <b>112</b>.</li>
     </ol>
   </section>
+
+  <details class="box" id="sos-set">
+    <summary>Номера для SOS</summary>
+    <p class="small" style="font-size:15px">Номера хранятся только на этом телефоне и никуда не отправляются.</p>
+    <div class="ph"><input id="n1" placeholder="Папа" autocomplete="off"><input id="p1" type="tel" placeholder="+48 …" autocomplete="off"></div>
+    <div class="ph"><input id="n2" placeholder="Мама" autocomplete="off"><input id="p2" type="tel" placeholder="+48 …" autocomplete="off"></div>
+    <div class="ph"><input id="n3" placeholder="Брат" autocomplete="off"><input id="p3" type="tel" placeholder="+48 …" autocomplete="off"></div>
+    <label for="sostxt"><b>Текст SOS</b></label>
+    <input id="sostxt" style="font:16px inherit;font-family:inherit;min-height:44px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)" autocomplete="off">
+  </details>
 
   <div><button id="reset">Сбросить отметки</button></div>
   <p class="small">Маячок — не доказательство вины. Это сигнал беречь себя. Решения о том, совершил ли кто-то что-то, принимает не друг и не родитель, а полиция.</p>
@@ -183,6 +212,32 @@ function upd(){
   V.className="verdict "+c;V.innerHTML=`<b>${h}</b>${t}`;
   msg();
 }
+const $=i=>document.getElementById(i);
+const SK=KEY+"-sos",DEF="SOS! Мне нужна помощь. Позвони мне срочно.";
+let P={};try{P=JSON.parse(localStorage.getItem(SK)||"{}")}catch(e){P={}}
+const PF=["n1","p1","n2","p2","n3","p3","sostxt"];
+PF.forEach(k=>{$(k).value=P[k]??(k==="sostxt"?DEF:"");$(k).addEventListener("input",()=>{P[k]=$(k).value;try{localStorage.setItem(SK,JSON.stringify(P))}catch(e){}sos();});});
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function sos(){
+  const nums=["p1","p2","p3"].map(k=>$(k).value.replace(/[^\d+]/g,"")).filter(n=>n.length>=6);
+  const d=new Date(),p=n=>String(n).padStart(2,"0");
+  const t=($("sostxt").value.trim()||DEF)+` (${p(d.getHours())}:${p(d.getMinutes())})`;
+  const e=encodeURIComponent(t);
+  const b=$("sosbtn");
+  if(nums.length){
+    b.href=IOS?`sms:/open?addresses=${nums.join(",")}&body=${e}`:`sms:${nums.join(",")}?body=${e}`;
+    b.classList.remove("dim");
+    const names=["n1","n2","n3"].map((k,i)=>$("p"+(i+1)).value.replace(/[^\d+]/g,"").length>=6?($(k).value.trim()||$(k).placeholder):"").filter(Boolean);
+    $("sossub").textContent="SMS: "+names.join(", ");
+    const fi=[1,2,3].find(i=>$("p"+i).value.replace(/[^\d+]/g,"").length>=6);
+    $("sostel").href="tel:"+nums[0];$("sostel").textContent="Позвонить: "+($("n"+fi).value.trim()||$("n"+fi).placeholder);
+    $("sostel").style.display="";
+  }else{b.href="#sos-set";b.classList.add("dim");$("sossub").textContent="Сначала впиши номера ниже";$("sostel").style.display="none";}
+  $("soswa").href="https://wa.me/?text="+e;$("sostg").href="https://t.me/share/url?url="+e;
+}
+$("sosbtn").addEventListener("click",()=>{if($("sosbtn").classList.contains("dim"))$("sos-set").open=true;});
+["sosbtn","soswa","sostg"].forEach(i=>$(i).addEventListener("pointerdown",sos));
+sos();
 const N=document.getElementById("note");
 try{N.value=localStorage.getItem(KEY+"-note")||""}catch(e){}
 let TXT="";
