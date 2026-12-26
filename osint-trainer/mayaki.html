@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Маячки v1.1</title>
+<title>Маячки v1.2</title>
 <meta name="claude:search" content="Чек-лист тревожных сигналов в поведении знакомого: красные и жёлтые маячки, которые подросток отмечает касанием. Страница считает сработавшие маячки и говорит, что делать: спокойно отдалиться или сразу рассказать родителю. Похоже на памятку по личной безопасности или светофор рисков.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
@@ -42,12 +42,21 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 h3{font-size:17px;margin:14px 0 6px}
 .rule{background:var(--ambbg);border-radius:14px;padding:14px 16px}
 .tag.sm{font-size:12px;padding:1px 8px;margin-right:6px;vertical-align:1px}
+.send{border:2px solid var(--red);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.send textarea{font:16px/1.4 inherit;font-family:inherit;width:100%;min-height:72px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.send pre{white-space:pre-wrap;margin:0;font:14px/1.45 inherit;font-family:inherit;background:light-dark(#f4f5f7,#1c1f24);border-radius:10px;padding:10px 12px;max-height:280px;overflow:auto}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns a,.btns button{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;font-weight:700;text-decoration:none}
+.btns .wa{background:#1f9e55;color:#fff;border:0}.btns .tg{background:#2a8fd6;color:#fff;border:0}
+.btns .cp{background:var(--ink);color:var(--bg);border:0}
+.off{opacity:.45;pointer-events:none}
+#cpok{font-size:14px;color:var(--ok);min-height:1.4em}
 </style>
 </head>
 <body>
 <main>
   <div>
-    <h1>Маячки <span style="font-size:15px;font-weight:600;color:var(--mut)" id="ver">v1.1</span></h1>
+    <h1>Маячки <span style="font-size:15px;font-weight:600;color:var(--mut)" id="ver">v1.2</span></h1>
   </div>
   <p class="lede">Сигналы, что тебя втягивают во что-то опасное. Подходит для <b>любого</b> человека: друга, одноклассника, знакомого из интернета, взрослого. Отмечай только то, что происходит <b>с тобой</b> или прямо при тебе. Не следи, не лезь в чужой телефон, не выспрашивай — просто замечай. Отметки хранятся только на этом телефоне.</p>
 
@@ -55,11 +64,26 @@ h3{font-size:17px;margin:14px 0 6px}
 
   <div class="meter" aria-live="polite">
     <div class="verdict v0" id="verdict"></div>
-    <div class="cnt"><span>Красных: <b id="nr">0</b></span><span>Жёлтых: <b id="ny">0</b></span></div>
+    <div class="cnt"><span>Красных: <b id="nr">0</b></span><span>Жёлтых: <b id="ny">0</b></span><a href="#sendbox" style="margin-left:auto;color:var(--red);font-weight:700">Отправить отцу ↓</a></div>
   </div>
 
   <p><span class="tag">Красный</span> — хватит одного. &nbsp; <span class="y"><span class="tag">Жёлтый</span></span> — опасно, когда их три и больше.</p>
   <div id="list"></div>
+
+  <section class="send" id="sendbox">
+    <h2>Отправить отцу</h2>
+    <p class="small" style="font-size:15px">Уйдут только отмеченные маячки с названием их блока — без остального списка.</p>
+    <label for="note"><b>Что случилось</b> <span class="small">(необязательно: когда, где, кто)</span></label>
+    <textarea id="note" placeholder="Например: вчера у школы попросил отнести пакет знакомому"></textarea>
+    <pre id="msg"></pre>
+    <div class="btns" id="btns">
+      <a class="wa" id="wa" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="tg" id="tg" target="_blank" rel="noopener">Telegram</a>
+      <button class="cp" id="cp" type="button">Скопировать текст</button>
+    </div>
+    <div id="cpok" aria-live="polite"></div>
+    <p class="small">«Скопировать» подходит для любого мессенджера и SMS: открой чат с отцом и вставь.</p>
+  </section>
 
   <section class="box">
     <h2>Как «потеряться» без ссоры</h2>
@@ -157,9 +181,36 @@ function upd(){
   else if(y>=3){c="v2";h="Жёлтых уже "+y;t="Это повод потихоньку «теряться». Расскажи отцу, что заметил.";}
   else if(y>0){c="v1";h="Есть "+(y===1?"жёлтый маячок":"жёлтые маячки");t="Будь внимательнее. При трёх жёлтых или одном красном — отдаляйся.";}
   V.className="verdict "+c;V.innerHTML=`<b>${h}</b>${t}`;
+  msg();
 }
+const N=document.getElementById("note");
+try{N.value=localStorage.getItem(KEY+"-note")||""}catch(e){}
+let TXT="";
+function msg(){
+  const d=new Date(),p=n=>String(n).padStart(2,"0");
+  const when=`${p(d.getDate())}.${p(d.getMonth()+1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  const r=ALL.filter(x=>x[1]==="r"&&S[x[0]]).length,y=ALL.filter(x=>x[1]==="y"&&S[x[0]]).length;
+  const blocks=G.map(([h,it])=>[h,it.filter(x=>S[x[0]])]).filter(b=>b[1].length);
+  const note=N.value.trim();
+  const on=blocks.length>0||note;
+  TXT=on?["Маячки — "+when,`Красных: ${r}, жёлтых: ${y}`,"",
+    ...blocks.flatMap(([h,it])=>[h,...it.map(x=>(x[1]==="r"?"🔴 ":"🟡 ")+x[2]),""]),
+    ...(note?["Что случилось: "+note]:[])].join("\n").trim():"";
+  document.getElementById("msg").textContent=on?TXT:"Отметь маячки или напиши, что случилось — здесь появится сообщение.";
+  document.getElementById("btns").classList.toggle("off",!on);
+  const e=encodeURIComponent(TXT);
+  document.getElementById("wa").href="https://wa.me/?text="+e;
+  document.getElementById("tg").href="https://t.me/share/url?url="+e;
+}
+N.addEventListener("input",()=>{try{localStorage.setItem(KEY+"-note",N.value)}catch(e){}msg();});
+document.getElementById("cp").addEventListener("click",async()=>{
+  const ok=document.getElementById("cpok");
+  try{await navigator.clipboard.writeText(TXT);ok.textContent="Скопировано. Открой чат с отцом и вставь.";}
+  catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById("msg"));const s=getSelection();s.removeAllRanges();s.addRange(r);
+    ok.textContent="Текст выделен — нажми «Скопировать» в меню телефона.";}
+});
 document.addEventListener("change",e=>{if(e.target.matches("input[type=checkbox]")){S[e.target.id]=e.target.checked;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){}upd();}});
-document.getElementById("reset").addEventListener("click",()=>{S={};try{localStorage.removeItem(KEY)}catch(x){}document.querySelectorAll("input[type=checkbox]").forEach(c=>c.checked=false);upd();});
+document.getElementById("reset").addEventListener("click",()=>{S={};N.value="";try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+"-note")}catch(x){}document.querySelectorAll("input[type=checkbox]").forEach(c=>c.checked=false);upd();});
 upd();
 }
 </script>
