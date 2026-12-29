@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Маячки v1.4</title>
+<meta name="claude:search" content="Чек-лист на русском и украинском: тревожных сигналов в поведении знакомого: красные и жёлтые маячки, которые подросток отмечает касанием. Страница считает сработавшие маячки и говорит, что делать: спокойно отдалиться или сразу рассказать родителю. Похоже на памятку по личной безопасности или светофор рисков.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#15171a,#eef0f3);--mut:light-dark(#5d636b,#a3aab3);--line:light-dark(#e3e5e8,#2a2e34);
+  --red:light-dark(#d7263d,#ff5a6e);--redbg:light-dark(#fde8eb,#3a1a20);--amb:light-dark(#b07800,#ffc23d);--ambbg:light-dark(#fff3d6,#362a10);--ok:light-dark(#1d7f46,#4cc27f);--okbg:light-dark(#dcf1e4,#163626)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+main{max-width:720px;margin:0 auto;padding:24px 16px 56px;display:flex;flex-direction:column;gap:18px}
+h1{font-size:40px;line-height:1.05;margin:0;font-weight:800}
+h2{font-size:22px;line-height:1.2;margin:8px 0 0}
+p{margin:0}
+.lede{color:var(--mut);font-size:17px}
+.meter{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.verdict{border-radius:14px;padding:14px 16px;font-weight:600}
+.verdict b{display:block;font-size:20px;font-weight:800}
+.v0{background:var(--okbg)}.v1{background:var(--ambbg)}.v2{background:var(--redbg)}
+.cnt{display:flex;gap:16px;font-size:15px;color:var(--mut)}
+.cnt span b{color:var(--ink)}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+label.it{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;min-height:44px}
+label.it input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--red)}
+.y label.it input{accent-color:var(--amb)}
+label.it:has(input:checked){border-color:var(--red);background:var(--redbg)}
+.y label.it:has(input:checked){border-color:var(--amb);background:var(--ambbg)}
+label.it:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.it small{display:block;color:var(--mut);font-size:14px}
+.tag{display:inline-block;font-size:13px;font-weight:800;padding:2px 10px;border-radius:99px;color:#fff;background:var(--red)}
+.y .tag{background:var(--amb);color:#1a1200}
+ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.box{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.small{font-size:13px;color:var(--mut)}
+h3{font-size:17px;margin:14px 0 6px}
+.rule{background:var(--ambbg);border-radius:14px;padding:14px 16px}
+.tag.sm{font-size:12px;padding:1px 8px;margin-right:6px;vertical-align:1px}
+.send{border:2px solid var(--red);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.send textarea{font:16px/1.4 inherit;font-family:inherit;width:100%;min-height:72px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.send pre{white-space:pre-wrap;margin:0;font:14px/1.45 inherit;font-family:inherit;background:light-dark(#f4f5f7,#1c1f24);border-radius:10px;padding:10px 12px;max-height:280px;overflow:auto}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns a,.btns button{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;font-weight:700;text-decoration:none}
+.btns .wa{background:#1f9e55;color:#fff;border:0}.btns .tg{background:#2a8fd6;color:#fff;border:0}
+.btns .cp{background:var(--ink);color:var(--bg);border:0}
+.off{opacity:.45;pointer-events:none}
+#cpok{font-size:14px;color:var(--ok);min-height:1.4em}
+.sos{display:flex;flex-direction:column;gap:10px}
+.sosbtn{display:flex;align-items:center;justify-content:center;min-height:88px;border-radius:18px;background:#d7263d;color:#fff;font-size:34px;font-weight:800;text-decoration:none;letter-spacing:.04em}
+.sosbtn small{display:block;font-size:14px;font-weight:600;letter-spacing:0}
+.sosbtn.dim{background:#9aa0a6}
+.sosalt{display:flex;flex-wrap:wrap;gap:8px}
+.sosalt a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;font-weight:700;text-decoration:none;border:1.5px solid var(--line);color:var(--ink)}
+details.box summary{cursor:pointer;font-weight:700;min-height:32px}
+.ph{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px}
+.ph input{font:16px inherit;font-family:inherit;min-height:44px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.lang{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
+.lang button{border:0;border-radius:0;min-width:52px;padding:0 10px}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.inst h3{margin:6px 0 2px}
+.inst code{font-size:14px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <h1><span data-t="title">Маячки</span> <span style="font-size:15px;font-weight:600;color:var(--mut)" id="ver">v1.4</span></h1>
+    <div class="lang" role="group" aria-label="Язык / Мова">
+      <button type="button" id="L-ru" aria-pressed="true">RU</button>
+      <button type="button" id="L-uk" aria-pressed="false">UA</button>
+    </div>
+  </div>
+  <p class="lede" data-t="lede"></p>
+
+  <section class="sos" id="sos">
+    <a class="sosbtn dim" id="sosbtn" href="#sos-set"><span style="text-align:center">SOS<small id="sossub"></small></span></a>
+    <div class="sosalt">
+      <a id="soswa" target="_blank" rel="noopener" data-t="soswa"></a>
+      <a id="sostg" target="_blank" rel="noopener" data-t="sostg"></a>
+      <a id="sostel"></a>
+    </div>
+    <p class="small" data-t="sosnote"></p>
+  </section>
+
+  <div class="rule" data-t="rule"></div>
+
+  <div class="meter" aria-live="polite">
+    <div class="verdict v0" id="verdict"></div>
+    <div class="cnt"><span><span data-t="reds"></span> <b id="nr">0</b></span><span><span data-t="yels"></span> <b id="ny">0</b></span><a href="#sendbox" style="margin-left:auto;color:var(--red);font-weight:700" data-t="tosend"></a></div>
+  </div>
+
+  <p data-t="legend"></p>
+  <div id="list"></div>
+
+  <section class="send" id="sendbox">
+    <h2 data-t="sendh"></h2>
+    <p class="small" style="font-size:15px" data-t="sendp"></p>
+    <label for="note"><b data-t="noteh"></b> <span class="small" data-t="notehint"></span></label>
+    <textarea id="note"></textarea>
+    <pre id="msg"></pre>
+    <div class="btns" id="btns">
+      <a class="wa" id="wa" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="tg" id="tg" target="_blank" rel="noopener">Telegram</a>
+      <button class="cp" id="cp" type="button" data-t="copy"></button>
+    </div>
+    <div id="cpok" aria-live="polite"></div>
+    <p class="small" data-t="copyhint"></p>
+  </section>
+
+  <section class="box">
+    <h2 data-t="loseh"></h2>
+    <ol data-t="lose"></ol>
+  </section>
+
+  <section class="box">
+    <h2 data-t="dealh"></h2>
+    <ol data-t="deal"></ol>
+  </section>
+
+  <details class="box" id="sos-set">
+    <summary data-t="seth"></summary>
+    <p class="small" style="font-size:15px" data-t="setp"></p>
+    <div class="ph"><input id="n1" autocomplete="off"><input id="p1" type="tel" placeholder="+48 …" autocomplete="off"></div>
+    <div class="ph"><input id="n2" autocomplete="off"><input id="p2" type="tel" placeholder="+48 …" autocomplete="off"></div>
+    <div class="ph"><input id="n3" autocomplete="off"><input id="p3" type="tel" placeholder="+48 …" autocomplete="off"></div>
+    <label for="sostxt"><b data-t="sostxth"></b></label>
+    <input id="sostxt" style="font:16px inherit;font-family:inherit;min-height:44px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)" autocomplete="off">
+  </details>
+
+  <details class="box inst" id="install">
+    <summary data-t="insth"></summary>
+    <div data-t="inst"></div>
+  </details>
+
+  <div><button id="reset" data-t="reset"></button></div>
+  <p class="small" data-t="foot"></p>
+</main>
+<script>
+{
+const LINK="https://claude.ai/artifact/Gjj97UHL4QbvPwhd7ZihVJ";
+const T={
+ru:{
+ title:"Маячки",
+ lede:"Сигналы, что тебя втягивают во что-то опасное. Подходит для <b>любого</b> человека: друга, одноклассника, знакомого из интернета, взрослого. Отмечай только то, что происходит <b>с тобой</b> или прямо при тебе. Не следи, не лезь в чужой телефон, не выспрашивай — просто замечай. Отметки хранятся только на этом телефоне.",
+ soswa:"SOS в WhatsApp",sostg:"SOS в Telegram",
+ sosnote:"SOS открывает SMS сразу на все номера с готовым текстом — останется нажать «Отправить». WhatsApp и Telegram — запасной путь: выбери семейный чат.",
+ sosfirst:"Сначала впиши номера ниже",call:"Позвонить: ",
+ sosdef:"SOS! Мне нужна помощь. Позвони мне срочно.",
+ rule:"<b>Главное правило на любой новый случай.</b> Если тебя просят сделать что-то, о чём нельзя рассказать родителям, или платят больше, чем стоит дело, — это красный маячок, даже если его нет в списке. Не уверен — считай жёлтым и расскажи.",
+ reds:"Красных:",yels:"Жёлтых:",tosend:"Отправить отцу ↓",
+ legend:'<span class="tag">Красный</span> — хватит одного. &nbsp; <span class="y"><span class="tag">Жёлтый</span></span> — опасно, когда их три и больше.',
+ tr:"красн.",ty:"жёлт.",
+ sendh:"Отправить отцу",sendp:"Уйдут только отмеченные маячки с названием их блока — без остального списка.",
+ noteh:"Что случилось",notehint:"(необязательно: когда, где, кто)",noteph:"Например: вчера у школы попросил отнести пакет знакомому",
+ copy:"Скопировать текст",copyhint:"«Скопировать» подходит для любого мессенджера и SMS: открой чат с отцом и вставь.",
+ copied:"Скопировано. Открой чат с отцом и вставь.",selected:"Текст выделен — нажми «Скопировать» в меню телефона.",
+ empty:"Отметь маячки или напиши, что случилось — здесь появится сообщение.",
+ mhead:"Маячки — ",mcnt:(r,y)=>`Красных: ${r}, жёлтых: ${y}`,mnote:"Что случилось: ",
+ v0h:"Пока всё спокойно",v0t:"Маячков нет. Продолжай общаться как обычно и просто замечай.",
+ vrh:"Сработал красный маячок",vrt:"Расскажи отцу сегодня же и начинай отдаляться. Ничего у этого человека не бери и никуда с ним не ходи.",
+ v3h:y=>"Жёлтых уже "+y,v3t:"Это повод потихоньку «теряться». Расскажи отцу, что заметил.",
+ v1h:y=>"Есть "+(y===1?"жёлтый маячок":"жёлтые маячки"),v1t:"Будь внимательнее. При трёх жёлтых или одном красном — отдаляйся.",
+ loseh:"Как «потеряться» без ссоры",
+ lose:["Встречайся реже: «занят», «тренировка», «с отцом дела». Объяснять подробно не нужно.","Не говори, что подозреваешь. Не спорь и не читай мораль.","Не бери подарки и деньги. Не будь должен — даже по мелочи.","Не ходи с этим человеком в незнакомые места и к незнакомым людям.","В интернете: перестань отвечать, удали из чатов, заблокируй. Скриншоты сохрани.","Больше времени — с другими друзьями, в секции, на подработке.","Если давят, всерьёз обижаются или угрожают — это красный маячок. Сразу расскажи отцу."],
+ dealh:"Договорённость с отцом",
+ deal:["О красном маячке — рассказать в тот же день. Наказания за честность не будет, даже если ты уже что-то сделал.","Кодовое слово в сообщении — «забери меня / надо поговорить», без вопросов при других.","Если опасность прямо сейчас — <b>112</b>."],
+ seth:"Номера для SOS",setp:"Номера хранятся только на этом телефоне и никуда не отправляются.",
+ ph:["Папа","Мама","Брат"],sostxth:"Текст SOS",
+ insth:"Как установить на телефон",
+ inst:`<h3>iPhone</h3><ol>
+<li>Открой ссылку <b>в Safari</b>: <code>${LINK}</code>. Если она открылась внутри Telegram или WhatsApp — нажми «⋯» или компас и выбери «Открыть в Safari».</li>
+<li>Нажми «Поделиться» (квадрат со стрелкой) → пролистай вниз → «На экран „Домой“» (в польском iOS — «Do ekranu głównego») → «Добавить».</li>
+<li>Открывай «Маячки» только через появившийся значок — так отметки и номера хранятся в одном месте.</li></ol>
+<p class="small">Скачанный файл на iPhone открывается в режиме просмотра, где кнопки могут не работать. Для iPhone используй ссылку.</p>
+<h3>Android</h3><ol>
+<li>Открой ту же ссылку в <b>Chrome</b>.</li>
+<li>Нажми «⋮» вверху справа → «Добавить на главный экран» (или «Установить») → «Добавить».</li>
+<li>Можно и файлом: скачай его, открой в «Файлах» и выбери Chrome. Тогда отметки хранятся отдельно от версии по ссылке.</li></ol>
+<h3>После установки</h3><ol>
+<li>Открой «Номера для SOS» и впиши три номера.</li>
+<li>Сделай тест: нажми SOS и проверь, что SMS пришло всем. Потом поставь одну галочку, отправь отцу, затем «Сбросить отметки».</li>
+<li>На iPhone включи ещё встроенный SOS: Настройки → Экстренный вызов SOS, а контакты — в «Здоровье» → Медкарта → Экстренные контакты. Он сам отправит SMS с местоположением.</li></ol>`,
+ reset:"Сбросить отметки",
+ foot:"Маячок — не доказательство вины. Это сигнал беречь себя. Решения о том, совершил ли кто-то что-то, принимает не друг и не родитель, а полиция."
+},
+uk:{
+ title:"Маячки",
+ lede:"Сигнали, що тебе втягують у щось небезпечне. Підходить для <b>будь-якої</b> людини: друга, однокласника, знайомого з інтернету, дорослого. Позначай лише те, що відбувається <b>з тобою</b> або просто при тобі. Не стеж, не лізь у чужий телефон, не випитуй — просто помічай. Позначки зберігаються лише на цьому телефоні.",
+ soswa:"SOS у WhatsApp",sostg:"SOS у Telegram",
+ sosnote:"SOS відкриває SMS одразу на всі номери з готовим текстом — залишиться натиснути «Надіслати». WhatsApp і Telegram — запасний шлях: обери сімейний чат.",
+ sosfirst:"Спочатку впиши номери нижче",call:"Подзвонити: ",
+ sosdef:"SOS! Мені потрібна допомога. Подзвони мені терміново.",
+ rule:"<b>Головне правило на будь-який новий випадок.</b> Якщо тебе просять зробити щось, про що не можна розповісти батькам, або платять більше, ніж варта справа, — це червоний маячок, навіть якщо його немає у списку. Не впевнений — вважай жовтим і розкажи.",
+ reds:"Червоних:",yels:"Жовтих:",tosend:"Надіслати батькові ↓",
+ legend:'<span class="tag">Червоний</span> — досить одного. &nbsp; <span class="y"><span class="tag">Жовтий</span></span> — небезпечно, коли їх три й більше.',
+ tr:"черв.",ty:"жовт.",
+ sendh:"Надіслати батькові",sendp:"Підуть лише позначені маячки з назвою їхнього блоку — без решти списку.",
+ noteh:"Що сталося",notehint:"(необов’язково: коли, де, хто)",noteph:"Наприклад: учора біля школи попросив віднести пакет знайомому",
+ copy:"Скопіювати текст",copyhint:"«Скопіювати» підходить для будь-якого месенджера й SMS: відкрий чат із батьком і встав.",
+ copied:"Скопійовано. Відкрий чат із батьком і встав.",selected:"Текст виділено — натисни «Скопіювати» в меню телефона.",
+ empty:"Познач маячки або напиши, що сталося, — тут з’явиться повідомлення.",
+ mhead:"Маячки — ",mcnt:(r,y)=>`Червоних: ${r}, жовтих: ${y}`,mnote:"Що сталося: ",
+ v0h:"Поки все спокійно",v0t:"Маячків немає. Спілкуйся як звичайно й просто помічай.",
+ vrh:"Спрацював червоний маячок",vrt:"Розкажи батькові сьогодні ж і починай віддалятися. Нічого в цієї людини не бери й нікуди з нею не ходи.",
+ v3h:y=>"Жовтих уже "+y,v3t:"Це привід потихеньку «губитися». Розкажи батькові, що помітив.",
+ v1h:y=>"Є "+(y===1?"жовтий маячок":"жовті маячки"),v1t:"Будь уважнішим. При трьох жовтих або одному червоному — віддаляйся.",
+ loseh:"Як «загубитися» без сварки",
+ lose:["Зустрічайся рідше: «зайнятий», «тренування», «справи з батьком». Детально пояснювати не треба.","Не кажи, що підозрюєш. Не сперечайся й не читай мораль.","Не бери подарунків і грошей. Не будь винен — навіть дрібницю.","Не ходи з цією людиною в незнайомі місця й до незнайомих людей.","В інтернеті: перестань відповідати, видали з чатів, заблокуй. Скріншоти збережи.","Більше часу — з іншими друзями, на секції, на підробітку.","Якщо тиснуть, всерйоз ображаються чи погрожують — це червоний маячок. Одразу розкажи батькові."],
+ dealh:"Домовленість із батьком",
+ deal:["Про червоний маячок — розповісти того ж дня. Покарання за чесність не буде, навіть якщо ти вже щось зробив.","Кодове слово в повідомленні — «забери мене / треба поговорити», без питань при інших.","Якщо небезпека просто зараз — <b>112</b>."],
+ seth:"Номери для SOS",setp:"Номери зберігаються лише на цьому телефоні й нікуди не надсилаються.",
+ ph:["Тато","Мама","Брат"],sostxth:"Текст SOS",
+ insth:"Як встановити на телефон",
+ inst:`<h3>iPhone</h3><ol>
+<li>Відкрий посилання <b>у Safari</b>: <code>${LINK}</code>. Якщо воно відкрилося всередині Telegram чи WhatsApp — натисни «⋯» або компас і обери «Відкрити в Safari».</li>
+<li>Натисни «Поділитися» (квадрат зі стрілкою) → прогорни вниз → «На початковий екран» (у польській iOS — «Do ekranu głównego») → «Додати».</li>
+<li>Відкривай «Маячки» лише через значок, що з’явився, — так позначки й номери зберігаються в одному місці.</li></ol>
+<p class="small">Завантажений файл на iPhone відкривається в режимі перегляду, де кнопки можуть не працювати. Для iPhone використовуй посилання.</p>
+<h3>Android</h3><ol>
+<li>Відкрий те саме посилання в <b>Chrome</b>.</li>
+<li>Натисни «⋮» угорі праворуч → «Додати на головний екран» (або «Встановити») → «Додати».</li>
+<li>Можна й файлом: завантаж його, відкрий у «Файлах» і обери Chrome. Тоді позначки зберігаються окремо від версії за посиланням.</li></ol>
+<h3>Після встановлення</h3><ol>
+<li>Відкрий «Номери для SOS» і впиши три номери.</li>
+<li>Зроби тест: натисни SOS і перевір, що SMS прийшло всім. Потім постав одну позначку, надішли батькові, а тоді «Скинути позначки».</li>
+<li>На iPhone увімкни ще вбудований SOS: Параметри → Екстрений виклик SOS, а контакти — у «Здоров’я» → Медкартка → Екстрені контакти. Він сам надішле SMS із місцезнаходженням.</li></ol>`,
+ reset:"Скинути позначки",
+ foot:"Маячок — не доказ провини. Це сигнал берегти себе. Рішення про те, чи вчинив хтось щось, ухвалює не друг і не батьки, а поліція."
+}};
+// [id, уровень r|y, текст, пояснение] — id одинаковые для обоих языков
+const G={
+ru:[
+ ["Просьбы и «поручения»",[
+  ["r1","r","Просит подержать, отнести, передать или забрать пакет, сумку, вещь","Даже «на минуту», «по пути» и «ничего такого там нет»."],
+  ["r2","r","Просит позвонить или написать кому-то со своего телефона","«Набери вот этому, скажи…», «дай телефон на минуту». Звонок останется на твоём номере."],
+  ["r2b","r","Просит твою карту, счёт, BLIK, SIM-карту, документы или пароль","Так подростков делают «słup» — через их счёт гоняют чужие деньги."],
+  ["r8","r","Просит оформить что-то на себя","Аккаунт, SIM-карту, крипто-кошелёк, банковское приложение, доставку, заказ."],
+  ["r9","r","Просит принять на твой адрес или имя посылку, перевод, деньги",""],
+  ["r10","r","Даёт «задания» за деньги: сфотографировать или снять место, расклеить, нарисовать, поджечь, сломать","Вокзалы, рельсы, военные, полиция, магазины. Через Telegram так вербуют подростков для диверсий."],
+  ["r12","r","Просит «постоять на шухере», последить, нет ли полиции или охраны",""]
+ ]],
+ ["Деньги и «работа»",[
+  ["r3","r","Предлагает «работу», где много платят за простое дело","Отнести, отвезти, постоять, «забрать у бабушки деньги», «курьер на день»."],
+  ["r13","r","Предлагает обмануть кого-то ради денег или данных","Продать несуществующую вещь, выманить код из SMS, «позвонить от банка»."],
+  ["y2","y","Много денег, а откуда — не объясняет или каждый раз по-разному",""],
+  ["y11","y","Зовёт в ставки, казино, «схему заработка», крипту, «раскрутку» денег",""],
+  ["y12","y","Предлагает купить дешевле вещи без коробки и чеков: телефоны, электронику, брендовую одежду","Возможно краденое."]
+ ]],
+ ["Подарки и долг",[
+  ["y1","y","Дарит дорогие вещи, угощает, платит за тебя без повода","Так создают ощущение долга."],
+  ["y13","y","Даёт в долг, а потом предлагает «отработать» вместо возврата",""],
+  ["r7","r","Давит: «ты мне должен», «ты уже в теме», «назад дороги нет»","Или угрожает, шантажирует фото, видео, переписками."]
+ ]],
+ ["Опасные вещества и предметы",[
+  ["r4","r","Показывает, даёт подержать или спрятать оружие или наркотики",""],
+  ["y8","y","Предлагает попробовать: вейп «с добавкой», таблетки, «травку», «dopalacze», алкоголь",""],
+  ["y14","y","Носит нож, кастет, газовый баллончик «для понта» или «на всякий случай»",""]
+ ]],
+ ["Тайны и изоляция",[
+  ["r5","r","Просит что-то скрыть от родителей",""],
+  ["y5","y","Несколько телефонов или аккаунтов, постоянно удаляет переписку","Замечай только то, что видно и так. Не проверяй."],
+  ["y15","y","Отговаривает общаться с семьёй и другими друзьями: «они тебя не понимают»",""],
+  ["y16","y","Переводит общение в «секретный» чат, исчезающие сообщения, другой мессенджер",""]
+ ]],
+ ["Люди, места, интернет",[
+  ["r6","r","Знакомит со взрослыми «друзьями», которые что-то предлагают",""],
+  ["r16","r","Знакомый из интернета зовёт встретиться наедине или просит никому не говорить о вас",""],
+  ["y4","y","Часто отходит «по делам», встречается с незнакомыми людьми",""],
+  ["y6","y","Зовёт в странные места или время: ночью, в гаражи, «подожди у подъезда»",""],
+  ["y9","y","Добавляет тебя в группы и чаты, где что-то продают или ищут «работников»",""]
+ ]],
+ ["Насилие и травля",[
+  ["r14","r","Предлагает избить, унизить, ограбить кого-то или снять это на видео",""],
+  ["r15","r","Просит интимные фото или видео, или угрожает выложить твои",""],
+  ["y18","y","Хвастается драками, часто ввязывается в конфликты",""]
+ ]],
+ ["Взгляды и «проверки»",[
+  ["y3","y","Хвастается заработками, оружием, «делами»",""],
+  ["y7","y","Смеётся над учёбой и честной работой: «работают только лохи»",""],
+  ["y10","y","Проверяет на «смелость»: мелкие нарушения «для прикола»","Украсть в магазине, залезть куда нельзя, опасный челлендж."],
+  ["y19","y","Убеждает: «несовершеннолетним ничего не будет»","Это неправда: в Польше отвечают с 13 лет, а за тяжкие преступления — как взрослые с 15."],
+  ["y20","y","Ненависть к каким-то группам людей, призывы «что-то сделать» с ними",""]
+ ]]
+],
+uk:[
+ ["Прохання й «доручення»",[
+  ["r1","r","Просить потримати, віднести, передати чи забрати пакет, сумку, річ","Навіть «на хвилинку», «по дорозі» й «нічого такого там немає»."],
+  ["r2","r","Просить подзвонити чи написати комусь зі свого телефона","«Набери ось цього, скажи…», «дай телефон на хвилинку». Дзвінок залишиться на твоєму номері."],
+  ["r2b","r","Просить твою картку, рахунок, BLIK, SIM-картку, документи чи пароль","Так підлітків роблять «słup» — через їхній рахунок ганяють чужі гроші."],
+  ["r8","r","Просить оформити щось на себе","Акаунт, SIM-картку, криптогаманець, банківський застосунок, доставку, замовлення."],
+  ["r9","r","Просить прийняти на твою адресу чи ім’я посилку, переказ, гроші",""],
+  ["r10","r","Дає «завдання» за гроші: сфотографувати чи зняти місце, розклеїти, намалювати, підпалити, зламати","Вокзали, колії, військові, поліція, магазини. Через Telegram так вербують підлітків для диверсій."],
+  ["r12","r","Просить «постояти на шухері», стежити, чи немає поліції або охорони",""]
+ ]],
+ ["Гроші й «робота»",[
+  ["r3","r","Пропонує «роботу», де багато платять за просту справу","Віднести, відвезти, постояти, «забрати в бабусі гроші», «кур’єр на день»."],
+  ["r13","r","Пропонує ошукати когось заради грошей чи даних","Продати неіснуючу річ, виманити код із SMS, «подзвонити від банку»."],
+  ["y2","y","Багато грошей, а звідки — не пояснює або щоразу по-різному",""],
+  ["y11","y","Кличе в ставки, казино, «схему заробітку», крипту, «розкрутку» грошей",""],
+  ["y12","y","Пропонує купити дешевше речі без коробки й чеків: телефони, електроніку, брендовий одяг","Можливо, крадене."]
+ ]],
+ ["Подарунки й борг",[
+  ["y1","y","Дарує дорогі речі, пригощає, платить за тебе без приводу","Так створюють відчуття боргу."],
+  ["y13","y","Позичає гроші, а потім пропонує «відпрацювати» замість повернення",""],
+  ["r7","r","Тисне: «ти мені винен», «ти вже в темі», «назад дороги немає»","Або погрожує, шантажує фото, відео, листуванням."]
+ ]],
+ ["Небезпечні речовини й предмети",[
+  ["r4","r","Показує, дає потримати чи сховати зброю або наркотики",""],
+  ["y8","y","Пропонує спробувати: вейп «з добавкою», пігулки, «травку», «dopalacze», алкоголь",""],
+  ["y14","y","Носить ніж, кастет, газовий балончик «для понту» чи «про всяк випадок»",""]
+ ]],
+ ["Таємниці й ізоляція",[
+  ["r5","r","Просить щось приховати від батьків",""],
+  ["y5","y","Кілька телефонів чи акаунтів, постійно видаляє листування","Помічай лише те, що й так видно. Не перевіряй."],
+  ["y15","y","Відмовляє спілкуватися з родиною та іншими друзями: «вони тебе не розуміють»",""],
+  ["y16","y","Переводить спілкування в «секретний» чат, зникаючі повідомлення, інший месенджер",""]
+ ]],
+ ["Люди, місця, інтернет",[
+  ["r6","r","Знайомить із дорослими «друзями», які щось пропонують",""],
+  ["r16","r","Знайомий з інтернету кличе зустрітися наодинці або просить нікому не казати про вас",""],
+  ["y4","y","Часто відходить «у справах», зустрічається з незнайомими людьми",""],
+  ["y6","y","Кличе в дивні місця чи час: уночі, в гаражі, «почекай біля під’їзду»",""],
+  ["y9","y","Додає тебе в групи й чати, де щось продають чи шукають «працівників»",""]
+ ]],
+ ["Насильство й цькування",[
+  ["r14","r","Пропонує побити, принизити, пограбувати когось або зняти це на відео",""],
+  ["r15","r","Просить інтимні фото чи відео або погрожує викласти твої",""],
+  ["y18","y","Хвалиться бійками, часто встряє в конфлікти",""]
+ ]],
+ ["Погляди й «перевірки»",[
+  ["y3","y","Хвалиться заробітками, зброєю, «справами»",""],
+  ["y7","y","Сміється з навчання й чесної роботи: «працюють лише лохи»",""],
+  ["y10","y","Перевіряє на «сміливість»: дрібні порушення «для приколу»","Вкрасти в магазині, залізти куди не можна, небезпечний челендж."],
+  ["y19","y","Переконує: «неповнолітнім нічого не буде»","Це неправда: у Польщі відповідають із 13 років, а за тяжкі злочини — як дорослі з 15."],
+  ["y20","y","Ненависть до якихось груп людей, заклики «щось зробити» з ними",""]
+ ]]
+]};
+const $=i=>document.getElementById(i);
+const KEY="mayaki-v1",SK=KEY+"-sos",LK=KEY+"-lang";
+const get=(k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let S={};try{S=JSON.parse(get(KEY,"{}"))}catch(e){S={}}
+let P={};try{P=JSON.parse(get(SK,"{}"))}catch(e){P={}}
+let L=get(LK,"")||(/^uk/i.test(navigator.language||"")?"uk":"ru");
+if(!T[L])L="ru";
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const t=k=>T[L][k];
+const ALL=G.ru.flatMap(g=>g[1]);
+const clean=v=>v.replace(/[^\d+]/g,"");
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const pad=n=>String(n).padStart(2,"0");
+let TXT="";
+
+function render(){
+  document.documentElement.lang=L;
+  $("L-ru").setAttribute("aria-pressed",L==="ru");$("L-uk").setAttribute("aria-pressed",L==="uk");
+  document.querySelectorAll("[data-t]").forEach(e=>{const v=t(e.dataset.t);e.innerHTML=Array.isArray(v)?v.map(x=>`<li>${x}</li>`).join(""):v;});
+  $("note").placeholder=t("noteph");
+  t("ph").forEach((x,i)=>$("n"+(i+1)).placeholder=x);
+  if(!P.sostxt||P.sostxt===T.ru.sosdef||P.sostxt===T.uk.sosdef){$("sostxt").value=t("sosdef");}
+  const li=([id,l,tx,s])=>`<li class="${l==="y"?"y":""}"><label class="it" for="${id}"><input type="checkbox" id="${id}" ${S[id]?"checked":""}><span><span class="tag sm">${l==="y"?t("ty"):t("tr")}</span>${esc(tx)}${s?`<small>${esc(s)}</small>`:""}</span></label></li>`;
+  $("list").innerHTML=G[L].map(([h,it])=>`<section><h3>${esc(h)}</h3><ul>${it.map(li).join("")}</ul></section>`).join("");
+  upd();sos();
+}
+function upd(){
+  const r=ALL.filter(x=>x[1]==="r"&&S[x[0]]).length,y=ALL.filter(x=>x[1]==="y"&&S[x[0]]).length;
+  $("nr").textContent=r;$("ny").textContent=y;
+  let c="v0",h=t("v0h"),tx=t("v0t");
+  if(r>0){c="v2";h=t("vrh");tx=t("vrt");}
+  else if(y>=3){c="v2";h=t("v3h")(y);tx=t("v3t");}
+  else if(y>0){c="v1";h=t("v1h")(y);tx=t("v1t");}
+  $("verdict").className="verdict "+c;$("verdict").innerHTML=`<b>${h}</b>${tx}`;
+  msg();
+}
+function msg(){
+  const d=new Date();
+  const when=`${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const r=ALL.filter(x=>x[1]==="r"&&S[x[0]]).length,y=ALL.filter(x=>x[1]==="y"&&S[x[0]]).length;
+  const blocks=G[L].map(([h,it])=>[h,it.filter(x=>S[x[0]])]).filter(b=>b[1].length);
+  const note=$("note").value.trim();
+  const on=blocks.length>0||!!note;
+  TXT=on?[t("mhead")+when,t("mcnt")(r,y),"",
+    ...blocks.flatMap(([h,it])=>[h,...it.map(x=>(x[1]==="r"?"🔴 ":"🟡 ")+x[2]),""]),
+    ...(note?[t("mnote")+note]:[])].join("\n").trim():"";
+  $("msg").textContent=on?TXT:t("empty");
+  $("btns").classList.toggle("off",!on);
+  const e=encodeURIComponent(TXT);
+  $("wa").href="https://wa.me/?text="+e;$("tg").href="https://t.me/share/url?url="+e;
+}
+function sos(){
+  const idx=[1,2,3].filter(i=>clean($("p"+i).value).length>=6);
+  const nums=idx.map(i=>clean($("p"+i).value));
+  const d=new Date();
+  const tx=($("sostxt").value.trim()||t("sosdef"))+` (${pad(d.getHours())}:${pad(d.getMinutes())})`;
+  const e=encodeURIComponent(tx),b=$("sosbtn");
+  const nm=i=>$("n"+i).value.trim()||$("n"+i).placeholder;
+  if(nums.length){
+    b.href=IOS?`sms:/open?addresses=${nums.join(",")}&body=${e}`:`sms:${nums.join(",")}?body=${e}`;
+    b.classList.remove("dim");
+    $("sossub").textContent="SMS: "+idx.map(nm).join(", ");
+    $("sostel").href="tel:"+nums[0];$("sostel").textContent=t("call")+nm(idx[0]);$("sostel").style.display="";
+  }else{b.href="#sos-set";b.classList.add("dim");$("sossub").textContent=t("sosfirst");$("sostel").style.display="none";}
+  $("soswa").href="https://wa.me/?text="+e;$("sostg").href="https://t.me/share/url?url="+e;
+}
+
+["n1","p1","n2","p2","n3","p3","sostxt"].forEach(k=>{if(P[k]!=null)$(k).value=P[k];
+  $(k).addEventListener("input",()=>{P[k]=$(k).value;put(SK,JSON.stringify(P));sos();});});
+$("note").value=get(KEY+"-note","");
+$("note").addEventListener("input",()=>{put(KEY+"-note",$("note").value);msg();});
+$("sosbtn").addEventListener("click",()=>{if($("sosbtn").classList.contains("dim"))$("sos-set").open=true;});
+["sosbtn","soswa","sostg"].forEach(i=>$(i).addEventListener("pointerdown",sos));
+$("cp").addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText(TXT);$("cpok").textContent=t("copied");}
+  catch(e){const r=document.createRange();r.selectNodeContents($("msg"));const s=getSelection();s.removeAllRanges();s.addRange(r);$("cpok").textContent=t("selected");}
+});
+document.addEventListener("change",e=>{if(e.target.matches("input[type=checkbox]")){S[e.target.id]=e.target.checked;put(KEY,JSON.stringify(S));upd();}});
+$("reset").addEventListener("click",()=>{S={};$("note").value="";try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+"-note")}catch(x){}document.querySelectorAll("input[type=checkbox]").forEach(c=>c.checked=false);upd();});
+["ru","uk"].forEach(l=>$("L-"+l).addEventListener("click",()=>{L=l;put(LK,l);$("cpok").textContent="";render();}));
+render();
+}
+</script>
+</body>
+</html>
