@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Маячки v1.4</title>
+<title>Маячки v1.5</title>
 <meta name="claude:search" content="Чек-лист на русском и украинском: тревожных сигналов в поведении знакомого: красные и жёлтые маячки, которые подросток отмечает касанием. Страница считает сработавшие маячки и говорит, что делать: спокойно отдалиться или сразу рассказать родителю. Похоже на памятку по личной безопасности или светофор рисков.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
@@ -71,13 +71,19 @@ details.box summary{cursor:pointer;font-weight:700;min-height:32px}
 <body>
 <main>
   <div class="top">
-    <h1><span data-t="title">Маячки</span> <span style="font-size:15px;font-weight:600;color:var(--mut)" id="ver">v1.4</span></h1>
+    <h1><span data-t="title">Маячки</span> <span style="font-size:15px;font-weight:600;color:var(--mut)" id="ver">v1.5</span></h1>
     <div class="lang" role="group" aria-label="Язык / Мова">
       <button type="button" id="L-ru" aria-pressed="true">RU</button>
       <button type="button" id="L-uk" aria-pressed="false">UA</button>
     </div>
   </div>
   <p class="lede" data-t="lede"></p>
+
+  <details class="box inst" id="install" open>
+    <summary data-t="insth"></summary>
+    <div data-t="inst"></div>
+  </details>
+
 
   <section class="sos" id="sos">
     <a class="sosbtn dim" id="sosbtn" href="#sos-set"><span style="text-align:center">SOS<small id="sossub"></small></span></a>
@@ -132,11 +138,6 @@ details.box summary{cursor:pointer;font-weight:700;min-height:32px}
     <div class="ph"><input id="n3" autocomplete="off"><input id="p3" type="tel" placeholder="+48 …" autocomplete="off"></div>
     <label for="sostxt"><b data-t="sostxth"></b></label>
     <input id="sostxt" style="font:16px inherit;font-family:inherit;min-height:44px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)" autocomplete="off">
-  </details>
-
-  <details class="box inst" id="install">
-    <summary data-t="insth"></summary>
-    <div data-t="inst"></div>
   </details>
 
   <div><button id="reset" data-t="reset"></button></div>
@@ -424,6 +425,8 @@ document.addEventListener("change",e=>{if(e.target.matches("input[type=checkbox]
 $("reset").addEventListener("click",()=>{S={};$("note").value="";try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+"-note")}catch(x){}document.querySelectorAll("input[type=checkbox]").forEach(c=>c.checked=false);upd();});
 ["ru","uk"].forEach(l=>$("L-"+l).addEventListener("click",()=>{L=l;put(LK,l);$("cpok").textContent="";render();}));
 render();
+// Уже установлено на экран «Домой» — инструкцию сворачиваем
+if(navigator.standalone||matchMedia("(display-mode: standalone)").matches)$("install").open=false;
 }
 </script>
 </body>
