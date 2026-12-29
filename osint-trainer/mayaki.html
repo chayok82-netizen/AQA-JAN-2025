@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Маячки v1.5</title>
+<title>Маячки v1.6</title>
 <meta name="claude:search" content="Чек-лист на русском и украинском: тревожных сигналов в поведении знакомого: красные и жёлтые маячки, которые подросток отмечает касанием. Страница считает сработавшие маячки и говорит, что делать: спокойно отдалиться или сразу рассказать родителю. Похоже на памятку по личной безопасности или светофор рисков.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
@@ -64,25 +64,18 @@ details.box summary{cursor:pointer;font-weight:700;min-height:32px}
 .lang{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
 .lang button{border:0;border-radius:0;min-width:52px;padding:0 10px}
 .lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.inst h3{margin:6px 0 2px}
-.inst code{font-size:14px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <main>
   <div class="top">
-    <h1><span data-t="title">Маячки</span> <span style="font-size:15px;font-weight:600;color:var(--mut)" id="ver">v1.5</span></h1>
+    <h1><span data-t="title">Маячки</span> <span style="font-size:15px;font-weight:600;color:var(--mut)" id="ver">v1.6</span></h1>
     <div class="lang" role="group" aria-label="Язык / Мова">
       <button type="button" id="L-ru" aria-pressed="true">RU</button>
       <button type="button" id="L-uk" aria-pressed="false">UA</button>
     </div>
   </div>
   <p class="lede" data-t="lede"></p>
-
-  <details class="box inst" id="install" open>
-    <summary data-t="insth"></summary>
-    <div data-t="inst"></div>
-  </details>
 
 
   <section class="sos" id="sos">
@@ -145,7 +138,6 @@ details.box summary{cursor:pointer;font-weight:700;min-height:32px}
 </main>
 <script>
 {
-const LINK="https://claude.ai/artifact/Gjj97UHL4QbvPwhd7ZihVJ";
 const T={
 ru:{
  title:"Маячки",
@@ -174,20 +166,6 @@ ru:{
  deal:["О красном маячке — рассказать в тот же день. Наказания за честность не будет, даже если ты уже что-то сделал.","Кодовое слово в сообщении — «забери меня / надо поговорить», без вопросов при других.","Если опасность прямо сейчас — <b>112</b>."],
  seth:"Номера для SOS",setp:"Номера хранятся только на этом телефоне и никуда не отправляются.",
  ph:["Папа","Мама","Брат"],sostxth:"Текст SOS",
- insth:"Как установить на телефон",
- inst:`<h3>iPhone</h3><ol>
-<li>Открой ссылку <b>в Safari</b>: <code>${LINK}</code>. Если она открылась внутри Telegram или WhatsApp — нажми «⋯» или компас и выбери «Открыть в Safari».</li>
-<li>Нажми «Поделиться» (квадрат со стрелкой) → пролистай вниз → «На экран „Домой“» (в польском iOS — «Do ekranu głównego») → «Добавить».</li>
-<li>Открывай «Маячки» только через появившийся значок — так отметки и номера хранятся в одном месте.</li></ol>
-<p class="small">Скачанный файл на iPhone открывается в режиме просмотра, где кнопки могут не работать. Для iPhone используй ссылку.</p>
-<h3>Android</h3><ol>
-<li>Открой ту же ссылку в <b>Chrome</b>.</li>
-<li>Нажми «⋮» вверху справа → «Добавить на главный экран» (или «Установить») → «Добавить».</li>
-<li>Можно и файлом: скачай его, открой в «Файлах» и выбери Chrome. Тогда отметки хранятся отдельно от версии по ссылке.</li></ol>
-<h3>После установки</h3><ol>
-<li>Открой «Номера для SOS» и впиши три номера.</li>
-<li>Сделай тест: нажми SOS и проверь, что SMS пришло всем. Потом поставь одну галочку, отправь отцу, затем «Сбросить отметки».</li>
-<li>На iPhone включи ещё встроенный SOS: Настройки → Экстренный вызов SOS, а контакты — в «Здоровье» → Медкарта → Экстренные контакты. Он сам отправит SMS с местоположением.</li></ol>`,
  reset:"Сбросить отметки",
  foot:"Маячок — не доказательство вины. Это сигнал беречь себя. Решения о том, совершил ли кто-то что-то, принимает не друг и не родитель, а полиция."
 },
@@ -218,20 +196,6 @@ uk:{
  deal:["Про червоний маячок — розповісти того ж дня. Покарання за чесність не буде, навіть якщо ти вже щось зробив.","Кодове слово в повідомленні — «забери мене / треба поговорити», без питань при інших.","Якщо небезпека просто зараз — <b>112</b>."],
  seth:"Номери для SOS",setp:"Номери зберігаються лише на цьому телефоні й нікуди не надсилаються.",
  ph:["Тато","Мама","Брат"],sostxth:"Текст SOS",
- insth:"Як встановити на телефон",
- inst:`<h3>iPhone</h3><ol>
-<li>Відкрий посилання <b>у Safari</b>: <code>${LINK}</code>. Якщо воно відкрилося всередині Telegram чи WhatsApp — натисни «⋯» або компас і обери «Відкрити в Safari».</li>
-<li>Натисни «Поділитися» (квадрат зі стрілкою) → прогорни вниз → «На початковий екран» (у польській iOS — «Do ekranu głównego») → «Додати».</li>
-<li>Відкривай «Маячки» лише через значок, що з’явився, — так позначки й номери зберігаються в одному місці.</li></ol>
-<p class="small">Завантажений файл на iPhone відкривається в режимі перегляду, де кнопки можуть не працювати. Для iPhone використовуй посилання.</p>
-<h3>Android</h3><ol>
-<li>Відкрий те саме посилання в <b>Chrome</b>.</li>
-<li>Натисни «⋮» угорі праворуч → «Додати на головний екран» (або «Встановити») → «Додати».</li>
-<li>Можна й файлом: завантаж його, відкрий у «Файлах» і обери Chrome. Тоді позначки зберігаються окремо від версії за посиланням.</li></ol>
-<h3>Після встановлення</h3><ol>
-<li>Відкрий «Номери для SOS» і впиши три номери.</li>
-<li>Зроби тест: натисни SOS і перевір, що SMS прийшло всім. Потім постав одну позначку, надішли батькові, а тоді «Скинути позначки».</li>
-<li>На iPhone увімкни ще вбудований SOS: Параметри → Екстрений виклик SOS, а контакти — у «Здоров’я» → Медкартка → Екстрені контакти. Він сам надішле SMS із місцезнаходженням.</li></ol>`,
  reset:"Скинути позначки",
  foot:"Маячок — не доказ провини. Це сигнал берегти себе. Рішення про те, чи вчинив хтось щось, ухвалює не друг і не батьки, а поліція."
 }};
@@ -425,8 +389,6 @@ document.addEventListener("change",e=>{if(e.target.matches("input[type=checkbox]
 $("reset").addEventListener("click",()=>{S={};$("note").value="";try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+"-note")}catch(x){}document.querySelectorAll("input[type=checkbox]").forEach(c=>c.checked=false);upd();});
 ["ru","uk"].forEach(l=>$("L-"+l).addEventListener("click",()=>{L=l;put(LK,l);$("cpok").textContent="";render();}));
 render();
-// Уже установлено на экран «Домой» — инструкцию сворачиваем
-if(navigator.standalone||matchMedia("(display-mode: standalone)").matches)$("install").open=false;
 }
 </script>
 </body>
